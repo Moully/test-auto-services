@@ -50,10 +50,16 @@
     pop.className = 'cselect-pop';
     pop.setAttribute('role', 'listbox');
     pop.tabIndex = -1;
-    pop.innerHTML = Array.from(sel.options).map((o, i) => `
+    let lastGroup = null;
+    pop.innerHTML = Array.from(sel.options).map((o, i) => {
+      const g = o.parentNode && o.parentNode.tagName === 'OPTGROUP' ? o.parentNode.label : null;
+      const head = g && g !== lastGroup ? `<div class="cselect-group">${esc(g)}</div>` : '';
+      lastGroup = g;
+      return head + `
       <div class="cselect-opt ${o.disabled ? 'disabled' : ''} ${i === sel.selectedIndex ? 'selected' : ''}" role="option" data-i="${i}" aria-selected="${i === sel.selectedIndex}" aria-disabled="${o.disabled}">
         <span>${esc(o.text)}</span>${i === sel.selectedIndex ? '<b>✓</b>' : ''}
-      </div>`).join('');
+      </div>`;
+    }).join('');
     document.body.appendChild(pop);
     place(btn, pop);
     openState = { sel, btn, pop, idx: sel.selectedIndex };

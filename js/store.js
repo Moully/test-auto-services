@@ -81,9 +81,12 @@
     return { id: uid('st'), name, role, branchId, phone, workDays, skills: skills || [], active: true };
   }
 
-  function seedKhurd() {
+  // Байгууллагын брэнд (лого нь assets/ хавтаст)
+  const BRAND = { id: 'liquimoly', name: 'Liqui Moly', prefix: 'LM', color: '#004f9f', logo: 'assets/liqui-moly.png' };
+
+  function seedMain() {
     const t = {
-      id: 'khurd', name: 'Хурд Авто Засвар', prefix: 'ХА', currency: 'MNT', color: '#e8590c',
+      id: BRAND.id, name: BRAND.name, prefix: BRAND.prefix, currency: 'MNT', color: BRAND.color, logo: BRAND.logo,
       equipment: defaultEquipment(), items: [], services: [], branches: [], staff: [], bookings: [], movements: [], seq: 1040,
     };
     t.items = [
@@ -181,41 +184,6 @@
     return t;
   }
 
-  function seedShuurkhai() {
-    const t = {
-      id: 'shuurkhai', name: 'Шуурхай Тос', prefix: 'ШТ', currency: 'MNT', color: '#1971c2',
-      equipment: defaultEquipment().filter((e) => ['lift', 'diag'].includes(e.id)), items: [], services: [], branches: [], staff: [], bookings: [], movements: [], seq: 500,
-    };
-    t.items = [
-      { id: 'oil', name: 'Моторын тос 0W-20', unit: 'л', cost: 28000 },
-      { id: 'ofilter', name: 'Тосны шүүлтүүр', unit: 'ш', cost: 15000 },
-      { id: 'afilter', name: 'Агаарын шүүлтүүр', unit: 'ш', cost: 25000 },
-      { id: 'wipers', name: 'Шил арчигч', unit: 'хос', cost: 30000 },
-    ];
-    t.services = [
-      { id: 'svc_oil', name: 'Шуурхай тос солих', category: 'Тогтмол үйлчилгээ', duration: 30, price: 120000, requires: ['lift'], consumes: [{ itemId: 'oil', qty: 4 }, { itemId: 'ofilter', qty: 1 }] },
-      { id: 'svc_afilter', name: 'Агаарын шүүлтүүр солих', category: 'Тогтмол үйлчилгээ', duration: 15, price: 50000, requires: [], consumes: [{ itemId: 'afilter', qty: 1 }] },
-      { id: 'svc_wipers', name: 'Шил арчигч солих', category: 'Тогтмол үйлчилгээ', duration: 15, price: 40000, requires: [], consumes: [{ itemId: 'wipers', qty: 1 }] },
-      { id: 'svc_check', name: 'Алдааны код уншуулах', category: 'Оношилгоо', duration: 30, price: 40000, requires: ['diag'], consumes: [] },
-    ];
-    const all = t.services.map((s) => s.id);
-    const main = {
-      id: 'br_khu', name: 'Хан-Уул салбар', address: 'ХУД, 3-р хороо, Зайсангийн гудамж 15', phone: '7722-4150',
-      hours: hours(weekdays('09:00', '19:00', ['10:00', '16:00'])), closures: [], serviceIds: all, slots: [],
-    };
-    main.slots = [
-      makeBay(t, 'Бокс А', ['lift', 'diag'], ['car', 'suv'], all),
-      makeBay(t, 'Бокс Б', ['lift'], ['car', 'suv'], all),
-    ];
-    main.stock = makeStock(t.items, { oil: [80, 30], ofilter: [20, 8], afilter: [10, 4], wipers: [3, 4] });
-    t.branches = [main];
-    t.staff = [
-      person('Б.Мөнх-Очир', 'technician', 'br_khu', '8811-5001', MON_SAT, all.slice()),
-      person('Д.Анхбаяр', 'technician', 'br_khu', '8811-5002', MON_FRI, ['svc_oil', 'svc_afilter', 'svc_wipers']),
-    ];
-    return t;
-  }
-
   const NAMES = ['Б.Энхбаяр', 'Д.Сарангэрэл', 'Г.Ганбаатар', 'О.Нарантуяа', 'Ц.Тэмүүжин', 'С.Мөнхзул', 'Л.Болдбаатар', 'Э.Ариунзаяа', 'Ж.Түвшинбаяр', 'Н.Дөлгөөн', 'П.Хулан', 'А.Билгүүн'];
   const CARS = ['Toyota Prius 30', 'Toyota Land Cruiser 200', 'Lexus LX570', 'Hyundai Porter', 'Toyota Harrier', 'Nissan X-Trail', 'Hyundai Sonata', 'Toyota Alphard'];
   const PLATE_LETTERS = ['УБА', 'УБВ', 'УНК', 'УАМ', 'УБЕ', 'УКЕ', 'УЕР'];
@@ -269,11 +237,9 @@
   }
 
   function seed() {
-    const a = seedKhurd();
-    const b = seedShuurkhai();
+    const a = seedMain();
     seedBookings(a);
-    seedBookings(b);
-    return { version: 2, currentTenantId: a.id, tenants: [a, b], seededOn: today() };
+    return { version: 2, currentTenantId: a.id, tenants: [a], seededOn: today() };
   }
 
   // ---------- хадгалалт ----------
@@ -281,16 +247,90 @@
   function load() {
     try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) { db = null; }
     if (!db || db.version !== 2) { db = seed(); save(); }
+    migrateBrand();
+    ensureCatalog();
     ensureAccounts();
     sweep();
+  }
+
+  // ---------- барааны ангилал ----------
+  // Бараа бүр: { id, name, category, brand, size, unit, cost }. Ангилал → брэнд → бараа гэж бүлэглэнэ.
+  const CATEGORY_OF = {
+    oil: 'Моторын тос', ofilter: 'Шүүлтүүр', afilter: 'Шүүлтүүр', cfilter: 'Шүүлтүүр', pads: 'Тоормос', bfluid: 'Тоормос',
+    coolant: 'Шингэн', refrig: 'Шингэн', wipers: 'Бусад', valve: 'Дугуй', weights: 'Дугуй', heater: 'Өвлийн бэлтгэл',
+  };
+  // Жишээ брэндийн тоснууд — [бараа, салбар бүрийн үлдэгдэл [төв, баянзүрх, яармаг], захиалах түвшин]
+  const SAMPLE_OILS = [
+    [{ id: 'oil_pz_4l', name: 'Pennzoil Platinum 5W-30', brand: 'Pennzoil', size: '4л', unit: 'ш', cost: 95000 }, [12, 4, 3], 3],
+    [{ id: 'oil_m1_450', name: 'Mobil 1 0W-40', brand: 'Mobil 1', size: '450мл', unit: 'ш', cost: 22000 }, [24, 10, 6], 6],
+    [{ id: 'oil_m1_4l', name: 'Mobil 1 0W-40', brand: 'Mobil 1', size: '4л', unit: 'ш', cost: 165000 }, [8, 2, 2], 2],
+    [{ id: 'oil_lm_tt_1l', name: 'Liqui Moly Top Tec 4200 5W-30', brand: 'Liqui Moly', size: '1л', unit: 'ш', cost: 48000 }, [30, 12, 10], 8],
+    [{ id: 'oil_lm_tt_5l', name: 'Liqui Moly Top Tec 4200 5W-30', brand: 'Liqui Moly', size: '5л', unit: 'ш', cost: 210000 }, [10, 4, 3], 3],
+    [{ id: 'oil_lm_st_4l', name: 'Liqui Moly Special Tec AA 0W-20', brand: 'Liqui Moly', size: '4л', unit: 'ш', cost: 175000 }, [6, 2, 0], 2],
+  ];
+  function ensureCatalog() {
+    let changed = false;
+    db.tenants.forEach((t) => {
+      if (t.catalogV >= 1) return;
+      t.items.forEach((it) => {
+        if (!it.category) it.category = CATEGORY_OF[it.id] || 'Бусад';
+        if (it.brand === undefined) it.brand = it.id === 'oil' ? 'Задгай' : '';
+        if (it.size === undefined) it.size = '';
+      });
+      if (t.id === BRAND.id) {
+        SAMPLE_OILS.forEach(([item, qty, reorder]) => {
+          if (t.items.some((x) => x.id === item.id)) return;
+          t.items.push(Object.assign({ category: 'Моторын тос' }, item));
+          t.branches.forEach((b, i) => { const st = ensureStock(b, item.id); st.qty = qty[i] || 0; st.reorder = qty[i] ? reorder : 0; });
+        });
+      }
+      t.catalogV = 1; changed = true;
+    });
+    if (changed) save();
+  }
+  /** Савлагааг эрэмбэлэхэд: "450мл" → 450, "4л" → 4000, "1кг" → 1000 */
+  function sizeValue(sz) {
+    const m = /([\d.,]+)\s*(мл|ml|л|l|г|g|кг|kg)?/i.exec(String(sz || ''));
+    if (!m) return 0;
+    const n = parseFloat(m[1].replace(',', '.')) || 0;
+    return /^(л|l|кг|kg)$/i.test(m[2] || '') ? n * 1000 : n;
+  }
+  /** "Mobil 1 0W-40 · 4л" гэх мэт бүтэн нэр */
+  const itemLabel = (it) => (it ? it.name + (it.size ? ' · ' + it.size : '') : '?');
+  /** Ангиллаар бүлэглэсэн бараа: [{ category, items: [...] }] — ангилал, брэнд, нэрээр эрэмбэлнэ */
+  function itemGroups(t) {
+    const map = {};
+    t.items.forEach((it) => { (map[it.category || 'Бусад'] = map[it.category || 'Бусад'] || []).push(it); });
+    return Object.keys(map).sort((a, b) => a.localeCompare(b, 'mn')).map((category) => ({
+      category,
+      items: map[category].sort((a, b) => (a.brand || '').localeCompare(b.brand || '') || a.name.localeCompare(b.name) || sizeValue(a.size) - sizeValue(b.size)),
+    }));
+  }
+
+  /** Хуучин хадгалсан өгөгдөл: "Хурд Авто Засвар"-ыг Liqui Moly болгож, "Шуурхай Тос"-ыг хасна. Захиалга, нөөц хэвээр. */
+  function migrateBrand() {
+    const old = db.tenants.find((t) => t.id === 'khurd');
+    const removed = db.tenants.some((t) => t.id === 'shuurkhai');
+    if (!old && !removed) return;
+    if (old) {
+      Object.assign(old, { id: BRAND.id, name: BRAND.name, prefix: BRAND.prefix, color: BRAND.color, logo: BRAND.logo });
+      (old.users || []).forEach((u) => { if (u.username === 'khurd') u.username = BRAND.id; });
+    }
+    db.tenants = db.tenants.filter((t) => t.id !== 'shuurkhai');
+    db.currentTenantId = db.tenants[0].id;
+    try {
+      const sess = JSON.parse(localStorage.getItem(SESSION_KEY));
+      if (sess && sess.tenantId === 'khurd') { sess.tenantId = BRAND.id; if (sess.username === 'khurd') sess.username = BRAND.id; localStorage.setItem(SESSION_KEY, JSON.stringify(sess)); }
+      else if (sess && sess.tenantId === 'shuurkhai') localStorage.removeItem(SESSION_KEY);
+    } catch (e) { /* хоосон */ }
+    save();
   }
 
   // ---------- нэвтрэлт (демо) ----------
   // Анхаар: энэ бол зөвхөн хөтөч дээр ажилладаг демо. Жинхэнэ системд нууц үгийг сервер дээр hash хийж шалгана.
   const SESSION_KEY = 'autoservice-demo-session';
   const DEMO_ACCOUNTS = {
-    khurd: [{ username: 'khurd', password: 'demo123', name: 'Н.Оюунаа', role: 'owner' }],
-    shuurkhai: [{ username: 'shuurkhai', password: 'demo123', name: 'Б.Мөнх-Очир', role: 'owner' }],
+    liquimoly: [{ username: 'liquimoly', password: 'demo123', name: 'Н.Оюунаа', role: 'owner' }],
   };
   const DEMO_PIN = '1234';
   const SELF_SERVE = ['онлайн', 'QR']; // үйлчлүүлэгч өөрөө хийсэн → ажилтан баталгаажуулна
@@ -638,6 +678,7 @@
     missingEquipment, slotCan, bayNamesFor, branchServiceIds, branchFit,
     getHours, closureNote, totalDuration, totalPrice, freeSlots, availability, overlaps,
     worksOn, qualifiedTechs, techBusy, freeTechs, techJobs, assignTech,
+    itemLabel, itemGroups,
     consumption, reserved, stockRow, shortages, ensureStock, moveStock, transferStock,
     createBooking, completeBooking, setStatus, verifyBooking, rescheduleBooking, cancelBooking, logHistory, sweep, OVERRUN,
   };

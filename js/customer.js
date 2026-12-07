@@ -220,7 +220,7 @@
     const sample = (t.bookings[0] || { customer: { phone: '' } }).customer.phone;
     app.innerHTML = `
       <div class="container narrow">
-        <div class="hero-sm"><h1>Миний захиалгууд</h1><p class="muted">${esc(t.name)}-д хийсэн захиалгаа утасны дугаараараа хайна уу.</p></div>
+        <div class="hero-sm"><h1>Миний захиалгууд</h1><p class="muted">${esc(t.name)} — захиалгаа утасны дугаараараа хайна уу.</p></div>
         <form class="card inline-form" id="lookup"><input name="phone" placeholder="Утасны дугаар" value="${esc(phone)}" required><button class="btn primary">Хайх</button></form>
         ${phone && !list.length ? '<p class="muted">Энэ дугаараар захиалга олдсонгүй.</p>' : ''}
         <div class="stack">
@@ -276,7 +276,7 @@
             <div class="notice">⏳ Ажилтан цагийг шалгаж баталгаажуулна. Өөрчлөх шаардлага гарвал танд залгана.</div>`
           : `<h2>Хүсэлт хүлээн авлаа!</h2>
             <p>Хүсэлтийн дугаар <b class="ref">${esc(x.item.ref)}</b></p>
-            <p>${esc(t.name)}-ын ажилтан <b>${esc(x.item.phone)}</b> дугаарт удахгүй залгаж, танд тохирох салбар, цагийг тохирно.</p>`}
+            <p>${esc(t.name)} ажилтан <b>${esc(x.item.phone)}</b> дугаарт удахгүй залгаж, танд тохирох салбар, цагийг тохирно.</p>`}
           <div class="actions center">${b ? `<a class="btn" href="${App.pub('my')}?phone=${encodeURIComponent(x.item.customer.phone)}">Миний захиалгууд</a>` : ''}<button class="btn primary" id="again">Шинэ хүсэлт</button></div>
         </div></div>`;
       $('#again', app).addEventListener('click', () => { Q = null; rerender(); });

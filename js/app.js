@@ -23,7 +23,9 @@
   /** Одоогийн байгууллагын нийтийн хуудасны холбоос */
   const pub = (page) => `#/s/${S.tenant().id}${page ? '/' + page : ''}`;
 
-  const logo = (t) => `<span class="logo" style="background:${esc(t.color)}">${esc(t.name[0])}</span>`;
+  const logo = (t) => (t.logo
+    ? `<img class="logo logo-img" src="${esc(t.logo)}" alt="${esc(t.name)}">`
+    : `<span class="logo" style="background:${esc(t.color)}">${esc(t.name[0])}</span>`);
 
   function platformHeader(sess, onLogin, onHome) {
     return `<header class="topbar">

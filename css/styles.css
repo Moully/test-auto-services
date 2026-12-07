@@ -514,3 +514,36 @@ tr.needs-verify td:first-child { box-shadow: inset 3px 0 0 #f59f00; }
 .card:has(> .bk-table) { overflow-x: auto; }
 .bk-table { min-width: 900px; }
 .bk-table .vf-actions { flex-wrap: nowrap; }
+
+/* ---------- business logo image ---------- */
+.logo.logo-img { width: auto; height: 30px; padding: 0; border-radius: 4px; background: none; object-fit: contain; display: block; }
+.qr-name .logo-img, .biz-info .logo-img, .login-biz .logo-img, .demo-acc .logo-img { height: 36px; }
+.qr-grid:has(> .qr-card:only-child) { grid-template-columns: minmax(0, 320px); justify-content: center; }
+
+/* ---------- inventory categories + Excel import ---------- */
+.inv-filters { justify-content: space-between; }
+.inv-filters input[type=search] { flex: 0 1 260px; min-width: 180px; }
+.cat-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.cat-chip { padding: 5px 12px; border-radius: 99px; border: 1px solid var(--line); background: #fff; color: var(--ink); font-size: 13px; font-weight: 500; }
+.cat-chip span { color: var(--muted); font-size: 11.5px; margin-left: 2px; }
+.cat-chip:hover { text-decoration: none; border-color: var(--brand); }
+.cat-chip.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+.cat-chip.on span { color: rgba(255,255,255,.8); }
+.cat-row td { background: var(--soft); cursor: pointer; user-select: none; padding: 8px 10px; }
+.cat-row:hover td { background: #e8ebf0; }
+.cat-chev { display: inline-block; transition: transform .15s; color: var(--muted); }
+.cat-row.collapsed .cat-chev { transform: rotate(-90deg); }
+.cat-row.collapsed ~ tr { display: none; }
+.cat-extra { float: right; font-weight: 600; font-size: 13px; }
+.item-link { color: var(--ink); }
+.item-link:hover { text-decoration: none; color: var(--brand); }
+.size-tag { display: inline-block; padding: 0 6px; border-radius: 5px; background: color-mix(in srgb, var(--brand) 10%, white); color: var(--brand); font-size: 11.5px; font-weight: 600; }
+label.btn { cursor: pointer; }
+.imp-stats { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+.imp-scroll { max-height: 46vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.imp-mode label { flex-direction: column; align-items: flex-start; text-align: left; }
+.imp-mode small { font-weight: 400; color: var(--muted); font-size: 12px; }
+.swap-in { max-width: 320px; }
+.cselect-group { padding: 8px 10px 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.inv-table { min-width: 860px; }
+.inv-table .item-row td:first-child { min-width: 240px; }

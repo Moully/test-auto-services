@@ -258,7 +258,12 @@
         const it = S.item(t, r.itemId);
         const onHand = (b.stock[r.itemId] || { qty: 0 }).qty;
         const after = S.round2(onHand - (Number(r.qty) || 0));
-        return `<tr><td>${esc(it.name)}</td><td class="num">${qty(onHand)} ${esc(it.unit)}</td>
+        // Ижил ангиллын өөр бараагаар солих боломж (ж: задгай тос → Mobil 1 4л)
+        const same = t.items.filter((x) => (x.category || 'Бусад') === (it.category || 'Бусад'));
+        const cell = same.length > 1
+          ? `<select class="swap-in" data-i="${i}">${same.map((x) => `<option value="${x.id}" ${x.id === it.id ? 'selected' : ''}>${esc(S.itemLabel(x))} — ${qty((b.stock[x.id] || { qty: 0 }).qty)} ${esc(x.unit)}</option>`).join('')}</select>`
+          : esc(S.itemLabel(it));
+        return `<tr><td>${cell}</td><td class="num">${qty(onHand)} ${esc(it.unit)}</td>
           <td><input type="number" step="0.1" min="0" class="qty-in" data-i="${i}" value="${r.qty}"></td>
           <td class="num after ${after < 0 ? 'neg' : ''}">${qty(after)}</td><td><button type="button" class="icon-btn" data-rm="${i}" aria-label="Хасах">✕</button></td></tr>`;
       }).join('') || '<tr><td colspan="5" class="muted">Сэлбэг алга.</td></tr>';
@@ -268,11 +273,18 @@
         const cell = inp.closest('tr').querySelector('.after'); cell.textContent = qty(after); cell.classList.toggle('neg', after < 0);
       });
       on(m, '[data-rm]', 'click', (e, x) => { rows.splice(Number(x.dataset.rm), 1); draw(m); });
+      on(m, '.swap-in', 'change', (e, sel) => {
+        const r = rows[sel.dataset.i];
+        const from = S.item(t, r.itemId), to = S.item(t, sel.value);
+        r.itemId = to.id;
+        if (from.unit !== to.unit) r.qty = 1; // нэгж өөр бол (л → ш) 1 савлагаа гэж эхлүүлнэ, ажилтан засна
+        draw(m);
+      });
     };
     modal(k.ref + ' — ажил дуусгах', `
-      <p class="muted">Бодитоор зарцуулсан хэмжээг шалгана уу. Энэ хэмжээ <b>${esc(b.name)}</b>-ын агуулахаас хасагдаж, хөдөлгөөний бүртгэлд орно.</p>
+      <p class="muted">Бодитоор зарцуулсан бараа, хэмжээг шалгана уу (ижил ангиллын өөр брэнд, савлагаагаар сольж болно). Энэ хэмжээ <b>${esc(b.name)}</b>-ын агуулахаас хасагдаж, хөдөлгөөний бүртгэлд орно.</p>
       <table class="table compact"><thead><tr><th>Бараа</th><th class="num">Үлдэгдэл</th><th>Зарцуулсан</th><th class="num">Дараа нь</th><th></th></tr></thead><tbody id="parts"></tbody></table>
-      <div class="inline-form"><select id="addItem"><option value="">+ Нэмэлт сэлбэг нэмэх…</option>${t.items.map((i) => `<option value="${i.id}">${esc(i.name)} (${esc(i.unit)})</option>`).join('')}</select></div>`,
+      <div class="inline-form"><select id="addItem"><option value="">+ Нэмэлт сэлбэг нэмэх…</option>${S.itemGroups(t).map((g) => `<optgroup label="${esc(g.category)}">${g.items.map((i) => `<option value="${i.id}">${esc(S.itemLabel(i))} (${esc(i.unit)})</option>`).join('')}</optgroup>`).join('')}</select></div>`,
     {
       wide: true,
       footer: '<button class="btn" data-close>Буцах</button><span class="grow"></span><button class="btn primary" id="doComplete">Дууссан гэж тэмдэглэх</button>',
@@ -921,7 +933,7 @@
     const isNew = !sv;
     const s = sv ? JSON.parse(JSON.stringify(sv)) : { id: S.uid('svc'), name: '', category: 'Тогтмол үйлчилгээ', duration: 30, price: 50000, requires: [], consumes: [] };
     const drawParts = (m) => {
-      $('#cons', m).innerHTML = s.consumes.map((c, i) => `<div class="inline-form"><select data-ci="${i}">${t.items.map((it) => `<option value="${it.id}" ${it.id === c.itemId ? 'selected' : ''}>${esc(it.name)} (${esc(it.unit)})</option>`).join('')}</select>
+      $('#cons', m).innerHTML = s.consumes.map((c, i) => `<div class="inline-form"><select data-ci="${i}">${S.itemGroups(t).map((g) => `<optgroup label="${esc(g.category)}">${g.items.map((it) => `<option value="${it.id}" ${it.id === c.itemId ? 'selected' : ''}>${esc(S.itemLabel(it))} (${esc(it.unit)})</option>`).join('')}</optgroup>`).join('')}</select>
         <input type="number" step="0.1" min="0" value="${c.qty}" data-cq="${i}" class="qty-in"><button type="button" class="icon-btn" data-cr="${i}" aria-label="Хасах">✕</button></div>`).join('') || '<p class="muted small">Сэлбэг зарцуулахгүй.</p>';
       on(m, '[data-ci]', 'change', (e, x) => { s.consumes[x.dataset.ci].itemId = x.value; });
       on(m, '[data-cq]', 'input', (e, x) => { s.consumes[x.dataset.cq].qty = Number(x.value); });
@@ -971,64 +983,89 @@
   }
 
   // ======================= АГУУЛАХ =======================
-  const MV_LABEL = { service: 'Ажилд зарцуулсан', receive: 'Орлого', adjust: 'Тооллого', transfer_in: 'Шилжүүлэг (орсон)', transfer_out: 'Шилжүүлэг (гарсан)' };
+  const MV_LABEL = { service: 'Ажилд зарцуулсан', receive: 'Орлого', adjust: 'Тооллого', opening: 'Эхний үлдэгдэл', transfer_in: 'Шилжүүлэг (орсон)', transfer_out: 'Шилжүүлэг (гарсан)' };
+  const invUI = { collapsed: {} }; // ангилал хураасан эсэх (хуудас солигдоход хадгална)
+  const itemName = (it) => `<b>${esc(it.name)}</b>${it.size ? ` <span class="size-tag">${esc(it.size)}</span>` : ''}${it.brand ? `<div class="muted xs">${esc(it.brand)}</div>` : ''}`;
 
   function inventory(el, params) {
     const t = T();
     const bid = params.get('branch') || 'all';
     const b = S.branch(t, bid);
+    const cat = params.get('cat') || '';
+    const q = (params.get('q') || '').trim().toLowerCase();
+    const link = (o) => { const p = new URLSearchParams(params.toString()); Object.keys(o).forEach((k) => (o[k] ? p.set(k, o[k]) : p.delete(k))); return '#/admin/inventory?' + p.toString(); };
+    const allGroups = S.itemGroups(t);
+    const groups = allGroups
+      .filter((g) => !cat || g.category === cat)
+      .map((g) => ({ category: g.category, items: g.items.filter((it) => !q || [it.name, it.brand, it.size, it.category].join(' ').toLowerCase().includes(q)) }))
+      .filter((g) => g.items.length);
+    const groupHead = (g, cols, extra) => `<tr class="cat-row ${invUI.collapsed[g.category] ? 'collapsed' : ''}" data-cat="${esc(g.category)}">
+      <td colspan="${cols}"><span class="cat-chev">▾</span> <b>${esc(g.category)}</b> <span class="muted small">${g.items.length} бараа</span>${extra ? `<span class="cat-extra">${extra}</span>` : ''}</td></tr>`;
+
     let main;
     if (!b) {
-      main = `<section class="card"><h3>Салбаруудын нөөц</h3><div class="scroll-x"><table class="table matrix"><thead><tr><th>Бараа</th>${t.branches.map((x) => `<th class="num">${esc(x.name)}</th>`).join('')}<th class="num">Нийт</th></tr></thead><tbody>
-        ${t.items.map((it) => {
+      const cols = t.branches.length + 2;
+      main = `<section class="card"><h3>Салбаруудын нөөц</h3><div class="scroll-x"><table class="table matrix inv-table"><thead><tr><th>Бараа</th>${t.branches.map((x) => `<th class="num">${esc(x.name)}</th>`).join('')}<th class="num">Нийт</th></tr></thead>
+        ${groups.map((g) => `<tbody>${groupHead(g, cols)}${g.items.map((it) => {
           let total = 0;
-          return `<tr><td><b>${esc(it.name)}</b> <span class="muted xs">${esc(it.unit)}</span></td>${t.branches.map((x) => { const r = S.stockRow(t, x, it.id); total += r.qty; return `<td class="num st-cell st-${r.status}"><a href="#/admin/inventory?branch=${x.id}">${qty(r.qty)}</a>${r.reserved ? `<div class="xs muted">${qty(r.reserved)} нөөцлөсөн</div>` : ''}</td>`; }).join('')}<td class="num"><b>${qty(S.round2(total))}</b></td></tr>`;
-        }).join('')}</tbody></table></div>
+          return `<tr class="item-row" data-in="${esc(g.category)}"><td><a href="#" class="item-link" data-edit-item="${it.id}">${itemName(it)}</a></td>${t.branches.map((x) => { const r = S.stockRow(t, x, it.id); total += r.qty; return `<td class="num st-cell st-${r.status}"><a href="${link({ branch: x.id })}">${qty(r.qty)}</a>${r.reserved ? `<div class="xs muted">${qty(r.reserved)} нөөцлөсөн</div>` : ''}</td>`; }).join('')}<td class="num"><b>${qty(S.round2(total))}</b> <span class="muted xs">${esc(it.unit)}</span></td></tr>`;
+        }).join('')}</tbody>`).join('') || '<tbody><tr><td class="muted">Бараа олдсонгүй.</td></tr></tbody>'}</table></div>
         <div class="legend small"><span><i class="sw st-low"></i>Дахин захиалах түвшинд хүрсэн</span><span><i class="sw st-out"></i>Дууссан / хүрэлцэхгүй</span></div></section>`;
     } else {
       main = `<section class="card">
         <div class="row-between"><h3>${esc(b.name)} — нөөц</h3><span class="muted small">"Нөөцлөсөн" = нээлттэй захиалгад хэрэгтэй · "Боломжит" = үлдэгдэл − нөөцлөсөн</span></div>
-        <table class="table"><thead><tr><th>Бараа</th><th class="num">Үлдэгдэл</th><th class="num">Нөөцлөсөн</th><th class="num">Боломжит</th><th class="num">Захиалах түвшин</th><th>Төлөв</th><th class="num">Үнэ дүн</th><th></th></tr></thead><tbody>
-          ${t.items.map((it) => { const r = S.stockRow(t, b, it.id); return `<tr>
-            <td><b>${esc(it.name)}</b></td><td class="num">${qty(r.qty)} ${esc(it.unit)}</td><td class="num">${qty(r.reserved)}</td>
-            <td class="num ${r.available < 0 ? 'neg' : ''}">${qty(r.available)}</td><td class="num">${qty(r.reorder)}</td><td>${pill(r.status)}</td>
-            <td class="num">${money(r.qty * (it.cost || 0))}</td>
-            <td class="right nowrap"><button class="btn sm" data-recv="${it.id}">Орлого</button><button class="btn sm ghost" data-adj="${it.id}">Тооллого</button>${t.branches.length > 1 ? `<button class="btn sm ghost" data-xfer="${it.id}">Шилжүүлэх</button>` : ''}</td></tr>`; }).join('')}
-        </tbody></table></section>`;
+        <div class="scroll-x"><table class="table inv-table"><thead><tr><th>Бараа</th><th class="num">Үлдэгдэл</th><th class="num">Нөөцлөсөн</th><th class="num">Боломжит</th><th class="num">Захиалах түвшин</th><th>Төлөв</th><th class="num">Үнэ дүн</th><th></th></tr></thead>
+          ${groups.map((g) => {
+            const value = g.items.reduce((a, it) => a + S.stockRow(t, b, it.id).qty * (it.cost || 0), 0);
+            return `<tbody>${groupHead(g, 8, money(value))}${g.items.map((it) => { const r = S.stockRow(t, b, it.id); return `<tr class="item-row" data-in="${esc(g.category)}">
+              <td><a href="#" class="item-link" data-edit-item="${it.id}">${itemName(it)}</a></td><td class="num">${qty(r.qty)} ${esc(it.unit)}</td><td class="num">${qty(r.reserved)}</td>
+              <td class="num ${r.available < 0 ? 'neg' : ''}">${qty(r.available)}</td><td class="num">${qty(r.reorder)}</td><td>${pill(r.status)}</td>
+              <td class="num">${money(r.qty * (it.cost || 0))}</td>
+              <td class="right nowrap"><button class="btn sm" data-recv="${it.id}">Орлого</button><button class="btn sm ghost" data-adj="${it.id}">Тооллого</button>${t.branches.length > 1 ? `<button class="btn sm ghost" data-xfer="${it.id}">Шилжүүлэх</button>` : ''}</td></tr>`; }).join('')}</tbody>`;
+          }).join('') || '<tbody><tr><td class="muted">Бараа олдсонгүй.</td></tr></tbody>'}
+        </table></div></section>`;
     }
     const moves = t.movements.filter((mv) => !b || mv.branchId === b.id).slice(0, 40);
     el.innerHTML = `
-      <div class="page-head"><div><h1>Агуулах</h1><p class="muted">Нөөцийг салбар бүрээр хөтөлнө. Ажил дуусахад зарцуулсан сэлбэг автоматаар хасагдана.</p></div>
-        <button class="btn primary" id="addItem">+ Шинэ бараа</button></div>
-      <nav class="tabs"><a class="${!b ? 'active' : ''}" href="#/admin/inventory">Бүх салбар</a>${t.branches.map((x) => `<a class="${b && b.id === x.id ? 'active' : ''}" href="#/admin/inventory?branch=${x.id}">${esc(x.name)}</a>`).join('')}</nav>
+      <div class="page-head"><div><h1>Агуулах</h1><p class="muted">Нөөцийг салбар бүрээр, ангиллаар хөтөлнө. Ажил дуусахад зарцуулсан сэлбэг автоматаар хасагдана.</p></div>
+        <div class="row">
+          <button class="btn" id="xlTemplate" title="Одоогийн бүх бараа, үлдэгдэлтэй Excel татах">⬇ Excel загвар</button>
+          <label class="btn" title="Эхний үлдэгдлийг Excel-ээс оруулах">⬆ Excel оруулах<input type="file" id="xlFile" accept=".xlsx,.csv" hidden></label>
+          <button class="btn primary" id="addItem">+ Шинэ бараа</button>
+        </div></div>
+      <nav class="tabs"><a class="${!b ? 'active' : ''}" href="${link({ branch: '' })}">Бүх салбар</a>${t.branches.map((x) => `<a class="${b && b.id === x.id ? 'active' : ''}" href="${link({ branch: x.id })}">${esc(x.name)}</a>`).join('')}</nav>
+      <div class="filters inv-filters">
+        <div class="cat-chips"><a class="cat-chip ${!cat ? 'on' : ''}" href="${link({ cat: '' })}">Бүгд <span>${t.items.length}</span></a>${allGroups.map((g) => `<a class="cat-chip ${cat === g.category ? 'on' : ''}" href="${link({ cat: g.category })}">${esc(g.category)} <span>${g.items.length}</span></a>`).join('')}</div>
+        <input type="search" id="invQ" placeholder="Бараа, брэнд хайх…" value="${esc(params.get('q') || '')}">
+      </div>
       ${main}
       <section class="card"><h3>Барааны хөдөлгөөн ${b ? '· ' + esc(b.name) : ''}</h3>
-        ${moves.length ? `<table class="table compact"><thead><tr><th>Огноо</th>${b ? '' : '<th>Салбар</th>'}<th>Бараа</th><th>Төрөл</th><th class="num">Өөрчлөлт</th><th>Лавлах</th><th>Тайлбар</th></tr></thead><tbody>
-          ${moves.map((mv) => { const it = S.item(t, mv.itemId) || { name: mv.itemId, unit: '' }; const br = S.branch(t, mv.branchId); return `<tr><td class="nowrap">${fmtDateTime(mv.at)}</td>${b ? '' : `<td>${esc(br ? br.name : '—')}</td>`}<td>${esc(it.name)}</td><td>${esc(MV_LABEL[mv.type] || mv.type)}</td>
+        ${moves.length ? `<div class="scroll-x"><table class="table compact"><thead><tr><th>Огноо</th>${b ? '' : '<th>Салбар</th>'}<th>Бараа</th><th>Төрөл</th><th class="num">Өөрчлөлт</th><th>Лавлах</th><th>Тайлбар</th></tr></thead><tbody>
+          ${moves.map((mv) => { const it = S.item(t, mv.itemId) || { name: mv.itemId, unit: '' }; const br = S.branch(t, mv.branchId); return `<tr><td class="nowrap">${fmtDateTime(mv.at)}</td>${b ? '' : `<td>${esc(br ? br.name : '—')}</td>`}<td>${esc(S.itemLabel(it))}</td><td>${esc(MV_LABEL[mv.type] || mv.type)}</td>
             <td class="num ${mv.delta < 0 ? 'neg' : 'pos'}">${mv.delta > 0 ? '+' : ''}${qty(mv.delta)} ${esc(it.unit)}</td><td>${esc(mv.ref)}</td><td class="small muted">${esc(mv.note)}</td></tr>`; }).join('')}
-        </tbody></table>` : '<p class="muted">Хөдөлгөөн алга.</p>'}</section>`;
+        </tbody></table></div>` : '<p class="muted">Хөдөлгөөн алга.</p>'}</section>`;
 
-    $('#addItem', el).addEventListener('click', () => {
-      modal('Шинэ бараа', `<form id="itF" class="form-grid">
-        <label class="span2">Нэр<input name="name" required></label>
-        <label>Хэмжих нэгж<input name="unit" required placeholder="л, ш, иж, кг…"></label>
-        <label>Нэгжийн өртөг (₮)<input name="cost" type="number" min="0" step="100" value="0"></label>
-        <label>Дахин захиалах түвшин<input name="reorder" type="number" min="0" step="1" value="5"></label></form>`, {
-        footer: '<button class="btn" data-close>Болих</button><span class="grow"></span><button class="btn primary" id="itSave">Үүсгэх</button>',
-        bind: (m) => $('#itSave', m).addEventListener('click', () => {
-          const f = $('#itF', m); if (!f.reportValidity()) return;
-          const d = formData(f);
-          const it = { id: S.uid('it'), name: d.name.trim(), unit: d.unit.trim(), cost: Number(d.cost) || 0 };
-          t.items.push(it);
-          t.branches.forEach((x) => { x.stock = x.stock || {}; x.stock[it.id] = { qty: 0, reorder: Number(d.reorder) || 0 }; });
-          closeModal(); commit('Бараа бүх салбарт нэмэгдлээ');
-        }),
-      });
+    // ангилал хураах/дэлгэх
+    on(el, '.cat-row', 'click', (e, row) => {
+      const c = row.dataset.cat;
+      invUI.collapsed[c] = !invUI.collapsed[c];
+      row.classList.toggle('collapsed', invUI.collapsed[c]);
+    });
+    const qi = $('#invQ', el);
+    qi.addEventListener('change', () => { location.hash = link({ q: qi.value.trim() }); });
+    $('#addItem', el).addEventListener('click', () => itemModal(t, null, cat));
+    on(el, '[data-edit-item]', 'click', (e, x) => { e.preventDefault(); itemModal(t, S.item(t, x.dataset.editItem)); });
+    $('#xlTemplate', el).addEventListener('click', () => downloadTemplate(t));
+    $('#xlFile', el).addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try { importPreview(t, await XLSX.readFile(file, { sheet: 'Бараа' }), file.name); } catch (err) { toast(err.message || 'Файл уншиж чадсангүй', 'error'); }
     });
     if (!b) return;
     on(el, '[data-recv]', 'click', (e, x) => {
       const it = S.item(t, x.dataset.recv);
-      modal(it.name + ' — орлого авах', `<form id="rcF" class="form-grid">
+      modal(S.itemLabel(it) + ' — орлого авах', `<form id="rcF" class="form-grid">
         <label>Тоо хэмжээ (${esc(it.unit)})<input name="qty" type="number" min="0.01" step="0.01" required></label>
         <label>Падаан / PO дугаар<input name="ref" placeholder="PO-1234"></label>
         <label class="span2">Тайлбар<input name="note" placeholder="Нийлүүлэгч, багц…"></label></form>`, {
@@ -1044,7 +1081,7 @@
     on(el, '[data-adj]', 'click', (e, x) => {
       const it = S.item(t, x.dataset.adj);
       const st = S.ensureStock(b, it.id);
-      modal(it.name + ' — тооллого', `<form id="adF" class="form-grid">
+      modal(S.itemLabel(it) + ' — тооллого', `<form id="adF" class="form-grid">
         <label>Тоолсон үлдэгдэл (${esc(it.unit)})<input name="qty" type="number" min="0" step="0.01" value="${st.qty}" required></label>
         <label>Дахин захиалах түвшин<input name="reorder" type="number" min="0" step="0.01" value="${st.reorder}" required></label>
         <label class="span2">Шалтгаан<input name="note" placeholder="Тооллого, гэмтэл, асгаралт…"></label></form>`, {
@@ -1062,7 +1099,7 @@
     on(el, '[data-xfer]', 'click', (e, x) => {
       const it = S.item(t, x.dataset.xfer);
       const st = S.ensureStock(b, it.id);
-      modal(it.name + ' — шилжүүлэх', `<form id="xfF" class="form-grid">
+      modal(S.itemLabel(it) + ' — шилжүүлэх', `<form id="xfF" class="form-grid">
         <label>Хаанаас<input value="${esc(b.name)} (${qty(st.qty)} ${esc(it.unit)})" disabled></label>
         <label>Хаашаа<select name="to">${t.branches.filter((o) => o.id !== b.id).map((o) => `<option value="${o.id}">${esc(o.name)} (${qty(S.stockRow(t, o, it.id).qty)} байгаа)</option>`).join('')}</select></label>
         <label>Тоо хэмжээ (${esc(it.unit)})<input name="qty" type="number" min="0.01" max="${st.qty}" step="0.01" required></label></form>`, {
@@ -1074,6 +1111,182 @@
           closeModal(); commit('Шилжүүлэг бүртгэгдлээ');
         }),
       });
+    });
+  }
+
+  /** Бараа нэмэх / засах (ангилал, брэнд, хэмжээ) */
+  function itemModal(t, it, defaultCat) {
+    const isNew = !it;
+    const d0 = it || { name: '', category: defaultCat || '', brand: '', size: '', unit: 'ш', cost: 0 };
+    const cats = Array.from(new Set(t.items.map((x) => x.category).filter(Boolean)));
+    const brands = Array.from(new Set(t.items.map((x) => x.brand).filter(Boolean)));
+    const usedBy = isNew ? [] : t.services.filter((sv) => sv.consumes.some((c) => c.itemId === it.id));
+    const hasStock = !isNew && t.branches.some((b) => (b.stock && b.stock[it.id] ? b.stock[it.id].qty : 0) !== 0);
+    modal(isNew ? 'Шинэ бараа' : S.itemLabel(it) + ' — засах', `<form id="itF" class="form-grid">
+        <label>Ангилал<input name="category" list="catList" value="${esc(d0.category)}" required placeholder="Моторын тос, Шүүлтүүр…"></label>
+        <label>Брэнд<input name="brand" list="brandList" value="${esc(d0.brand)}" placeholder="Mobil 1, Pennzoil, Liqui Moly…"></label>
+        <datalist id="catList">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
+        <datalist id="brandList">${brands.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
+        <label class="span2">Барааны нэр<input name="name" value="${esc(d0.name)}" required placeholder="Mobil 1 0W-40"></label>
+        <label>Хэмжээ / савлагаа<input name="size" value="${esc(d0.size)}" placeholder="450мл, 4л, 5л…"></label>
+        <label>Хэмжих нэгж<input name="unit" value="${esc(d0.unit)}" required placeholder="ш, л, иж, кг…"></label>
+        <label>Нэгжийн өртөг (₮)<input name="cost" type="number" min="0" step="100" value="${d0.cost || 0}"></label>
+        ${isNew ? '<label>Дахин захиалах түвшин<input name="reorder" type="number" min="0" step="1" value="5"></label>' : ''}
+      </form>
+      ${usedBy.length ? `<p class="muted small">Энэ барааг ашигладаг үйлчилгээ: ${esc(usedBy.map((x) => x.name).join(', '))}</p>` : ''}`, {
+      wide: true,
+      footer: `${!isNew ? `<button class="btn danger-ghost" id="itDel" ${usedBy.length || hasStock ? 'disabled title="Үйлчилгээнд ашиглагдаж эсвэл үлдэгдэлтэй байна"' : ''}>Устгах</button>` : ''}<span class="grow"></span><button class="btn" data-close>Болих</button><button class="btn primary" id="itSave">${isNew ? 'Үүсгэх' : 'Хадгалах'}</button>`,
+      bind: (m) => {
+        $('#itSave', m).addEventListener('click', () => {
+          const f = $('#itF', m); if (!f.reportValidity()) return;
+          const d = formData(f);
+          const fields = { name: d.name.trim(), category: d.category.trim(), brand: d.brand.trim(), size: d.size.trim(), unit: d.unit.trim(), cost: Number(d.cost) || 0 };
+          if (isNew) {
+            const ni = Object.assign({ id: S.uid('it') }, fields);
+            t.items.push(ni);
+            t.branches.forEach((x) => { const st = S.ensureStock(x, ni.id); st.reorder = Number(d.reorder) || 0; });
+            closeModal(); commit('Бараа бүх салбарт нэмэгдлээ');
+          } else { Object.assign(it, fields); closeModal(); commit('Бараа хадгалагдлаа'); }
+        });
+        const del = $('#itDel', m);
+        if (del) del.addEventListener('click', () => {
+          if (!confirm(S.itemLabel(it) + '-г устгах уу?')) return;
+          t.items = t.items.filter((x) => x.id !== it.id);
+          t.branches.forEach((b) => { if (b.stock) delete b.stock[it.id]; });
+          closeModal(); commit('Бараа устгагдлаа');
+        });
+      },
+    });
+  }
+
+  // ---------- Excel: загвар татах, эхний үлдэгдэл оруулах ----------
+  const XL_COLS = ['Код', 'Ангилал', 'Брэнд', 'Бараа', 'Хэмжээ', 'Нэгж', 'Нэгжийн өртөг (₮)', 'Захиалах түвшин'];
+  function downloadTemplate(t) {
+    const head = XL_COLS.concat(t.branches.map((b) => b.name));
+    const rows = [head];
+    S.itemGroups(t).forEach((g) => g.items.forEach((it) => {
+      const reorder = Math.max(...t.branches.map((b) => (b.stock && b.stock[it.id] ? b.stock[it.id].reorder : 0)));
+      rows.push([it.id, it.category || '', it.brand || '', it.name, it.size || '', it.unit, it.cost || 0, reorder || '',
+        ...t.branches.map((b) => (b.stock && b.stock[it.id] ? b.stock[it.id].qty : 0))]);
+    }));
+    const help = [
+      ['Агуулахын эхний үлдэгдэл оруулах заавар'],
+      [''],
+      ['1. "Бараа" хуудсанд мөр бүр нэг бараа. Одоо байгаа бараа, үлдэгдэл урьдчилан бөглөгдсөн.'],
+      ['2. Шинэ бараа нэмэх бол доод талд шинэ мөр нэмж "Код"-ыг хоосон үлдээнэ.'],
+      ['3. Ангилал: Моторын тос, Шүүлтүүр, Тоормос гэх мэт. Нэг ангилалд олон брэнд, хэмжээ байж болно (ж: Mobil 1 0W-40 · 450мл, 4л).'],
+      ['4. Салбарын багана бүрт тухайн салбарын үлдэгдлийн тоог бичнэ (нэгжээр). Хоосон үлдээвэл тэр салбарын үлдэгдэл өөрчлөгдөхгүй.'],
+      ['5. "Код" баганыг өөрчлөхгүй байна уу — системийн бараатай тааруулахад ашиглана.'],
+      ['6. Хадгалаад Агуулах → "⬆ Excel оруулах" товчоор файлаа сонгоно. Оруулахаас өмнө өөрчлөлтийг харуулж баталгаажуулна.'],
+      [''],
+      ['Салбарууд: ' + t.branches.map((b) => b.name).join(', ')],
+    ];
+    const blob = XLSX.build([
+      { name: 'Бараа', rows, header: true, widths: [16, 18, 14, 34, 10, 8, 16, 14, ...t.branches.map(() => 14)] },
+      { name: 'Заавар', rows: help, widths: [110] },
+    ]);
+    XLSX.download(blob, `${t.name.replace(/\s+/g, '-')}-агуулах-${S.today()}.xlsx`);
+    toast('Excel загвар татагдлаа');
+  }
+
+  const normH = (v) => String(v || '').toLowerCase().replace(/\s+/g, ' ').replace(/[()₮]/g, '').trim();
+  function parseNum(v) {
+    let s = String(v == null ? '' : v).replace(/[\s₮\u00a0]/g, '');
+    if (s === '') return null;
+    if (s.includes(',') && !s.includes('.')) s = s.replace(',', '.'); else s = s.replace(/,/g, '');
+    const n = Number(s);
+    return isFinite(n) ? n : NaN;
+  }
+
+  /** Excel-ийн мөрүүдийг шалгаж, юу өөрчлөгдөхийг харуулна */
+  function importPreview(t, rows, fileName) {
+    const hi = rows.findIndex((r) => r && r.some((c) => normH(c) === 'бараа'));
+    if (hi < 0) { toast('"Бараа" гэсэн гарчигтай багана олдсонгүй. Загварыг татаж ашиглана уу.', 'error'); return; }
+    const head = rows[hi].map(normH);
+    const col = (name) => head.indexOf(normH(name));
+    const c = { code: col('Код'), cat: col('Ангилал'), brand: col('Брэнд'), name: col('Бараа'), size: col('Хэмжээ'), unit: col('Нэгж'), cost: head.findIndex((h) => h.startsWith('нэгжийн өртөг')), reorder: col('Захиалах түвшин') };
+    const brCols = t.branches.map((b) => ({ b, i: head.findIndex((h) => h === normH(b.name)) })).filter((x) => x.i >= 0);
+    if (!brCols.length) { toast('Салбарын нэртэй багана олдсонгүй (' + t.branches.map((b) => b.name).join(', ') + ')', 'error'); return; }
+    const val = (r, i) => (i >= 0 && r[i] != null ? String(r[i]).trim() : '');
+    const key = (x) => [x.category, x.brand, x.name, x.size].map((v) => String(v || '').toLowerCase().trim()).join('|');
+    const plan = [];
+    rows.slice(hi + 1).forEach((r, k) => {
+      if (!r || !r.some((x) => String(x || '').trim())) return;
+      const line = hi + 2 + k;
+      const rec = { line, errors: [], fields: { category: val(r, c.cat), brand: val(r, c.brand), name: val(r, c.name), size: val(r, c.size), unit: val(r, c.unit) || 'ш' } };
+      const cost = parseNum(val(r, c.cost)), reorder = parseNum(val(r, c.reorder));
+      if (!rec.fields.name) rec.errors.push('Барааны нэр хоосон');
+      if (!rec.fields.category) rec.fields.category = 'Бусад';
+      if (Number.isNaN(cost)) rec.errors.push('Өртөг тоо биш'); else if (cost != null) rec.fields.cost = cost;
+      if (Number.isNaN(reorder)) rec.errors.push('Захиалах түвшин тоо биш'); else rec.reorder = reorder;
+      rec.qty = brCols.map(({ b, i }) => {
+        const n = parseNum(val(r, i));
+        if (Number.isNaN(n)) rec.errors.push(b.name + ': тоо биш');
+        else if (n != null && n < 0) rec.errors.push(b.name + ': сөрөг тоо');
+        return { b, n: Number.isNaN(n) ? null : n };
+      });
+      const code = val(r, c.code);
+      rec.item = (code && S.item(t, code)) || t.items.find((x) => key(x) === key(rec.fields)) || null;
+      plan.push(rec);
+    });
+    const ok = plan.filter((p) => !p.errors.length);
+    const bad = plan.filter((p) => p.errors.length);
+    const nNew = ok.filter((p) => !p.item).length;
+    const changes = (p, mode) => p.qty.filter((x) => x.n != null).map((x) => {
+      const cur = p.item && x.b.stock && x.b.stock[p.item.id] ? x.b.stock[p.item.id].qty : 0;
+      const after = mode === 'add' ? S.round2(cur + x.n) : x.n;
+      return { b: x.b, cur, after, delta: S.round2(after - cur) };
+    });
+    const draw = (m, mode) => {
+      const total = ok.reduce((a, p) => a + changes(p, mode).filter((x) => x.delta).length, 0);
+      $('#impBody', m).innerHTML = `
+        <div class="imp-stats"><span><b>${plan.length}</b> мөр</span><span class="pill pill-blue">${nNew} шинэ бараа</span><span class="pill pill-green">${ok.length - nNew} шинэчлэх</span>${bad.length ? `<span class="pill pill-red">${bad.length} алдаатай</span>` : ''}<span class="muted small">${total} үлдэгдэл өөрчлөгдөнө</span></div>
+        ${bad.length ? `<div class="notice warn"><b>Алдаатай мөрүүдийг алгасна:</b><ul class="plain">${bad.map((p) => `<li>${p.line}-р мөр${p.fields.name ? ' (' + esc(p.fields.name) + ')' : ''}: ${esc(p.errors.join(', '))}</li>`).join('')}</ul></div>` : ''}
+        <div class="scroll-x imp-scroll"><table class="table compact"><thead><tr><th>Мөр</th><th>Бараа</th><th>Ангилал</th>${brCols.map((x) => `<th class="num">${esc(x.b.name)}</th>`).join('')}</tr></thead><tbody>
+          ${ok.map((p) => {
+            const ch = changes(p, mode);
+            return `<tr><td class="muted">${p.line}</td><td>${p.item ? '' : '<span class="pill pill-blue">шинэ</span> '}<b>${esc(p.fields.name)}</b>${p.fields.size ? ' <span class="size-tag">' + esc(p.fields.size) + '</span>' : ''}<div class="muted xs">${esc(p.fields.brand)}</div></td><td class="small">${esc(p.fields.category)}</td>
+              ${brCols.map(({ b }) => { const x = ch.find((y) => y.b === b); return `<td class="num">${!x ? '<span class="muted">—</span>' : x.delta ? `<span class="muted">${qty(x.cur)} →</span> <b>${qty(x.after)}</b>` : `<span class="muted">${qty(x.after)}</span>`}</td>`; }).join('')}</tr>`;
+          }).join('')}
+        </tbody></table></div>`;
+    };
+    modal('Excel-ээс оруулах — ' + fileName, `
+      <div class="mode-toggle imp-mode">
+        <label class="on"><input type="radio" name="imode" value="set" checked>📋 Эхний үлдэгдэл болгох<small>Салбарын үлдэгдлийг яг Excel-ийн тоогоор тохируулна</small></label>
+        <label><input type="radio" name="imode" value="add">➕ Орлого болгож нэмэх<small>Одоогийн үлдэгдэл дээр Excel-ийн тоог нэмнэ</small></label>
+      </div>
+      <div id="impBody"></div>`, {
+      wide: true,
+      footer: `<button class="btn" data-close>Болих</button><span class="grow"></span><button class="btn primary" id="impGo" ${ok.length ? '' : 'disabled'}>${ok.length} мөрийг оруулах</button>`,
+      bind: (m) => {
+        let mode = 'set';
+        draw(m, mode);
+        on(m, 'input[name=imode]', 'change', (e, r) => {
+          mode = r.value;
+          m.querySelectorAll('.imp-mode label').forEach((l) => l.classList.toggle('on', l.contains(r)));
+          draw(m, mode);
+        });
+        $('#impGo', m).addEventListener('click', () => {
+          let created = 0, moved = 0;
+          ok.forEach((p) => {
+            const ch = changes(p, mode);
+            let it = p.item;
+            if (!it) {
+              it = Object.assign({ id: S.uid('it'), cost: 0 }, p.fields);
+              t.items.push(it);
+              t.branches.forEach((b) => S.ensureStock(b, it.id));
+              created++;
+            } else Object.assign(it, p.fields);
+            if (p.reorder != null) p.qty.forEach(({ b }) => { S.ensureStock(b, it.id).reorder = p.reorder; });
+            ch.forEach((x) => {
+              if (!x.delta) return;
+              S.moveStock(t, x.b.id, it.id, x.delta, mode === 'add' ? 'receive' : 'opening', 'EXCEL', mode === 'add' ? 'Excel-ээс орлого' : 'Эхний үлдэгдэл (Excel)');
+              moved++;
+            });
+          });
+          closeModal(); commit(`Оруулсан: ${created} шинэ бараа, ${moved} үлдэгдэл шинэчлэгдлээ`);
+        });
+      },
     });
   }
 
