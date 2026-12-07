@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 360" width="300" height="360">
+<defs>
+  <linearGradient id="shine" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".12"/><stop offset=".25" stop-color="#fff" stop-opacity=".25"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".15"/></linearGradient>
+  <linearGradient id="metal" x1="0" x2="1"><stop offset="0" stop-color="#8d96a3"/><stop offset=".35" stop-color="#eef1f5"/><stop offset=".65" stop-color="#c3cad3"/><stop offset="1" stop-color="#7d8794"/></linearGradient>
+</defs>
+<rect width="300" height="360" fill="#ffffff"/>
+<ellipse cx="150" cy="342" rx="110" ry="9" fill="#000" opacity=".08"/>
+<g transform="translate(45 70)">
+<path d="M0 30 Q10 0 60 0 L150 0 Q200 0 210 30 L210 70 Q200 96 150 96 L60 96 Q10 96 0 70 Z" fill="url(#metal)" stroke="#6b7480" stroke-width="2"/>
+<path d="M18 36 Q26 16 64 16 L146 16 Q184 16 192 36 L192 68 Q184 84 146 84 L64 84 Q26 84 18 68 Z" fill="#3a3f47"/>
+<path d="M105 16 L105 84" stroke="#23272e" stroke-width="4"/>
+<circle cx="14" cy="50" r="6" fill="#6b7480"/><circle cx="196" cy="50" r="6" fill="#6b7480"/></g><g transform="translate(45 190)">
+<path d="M0 30 Q10 0 60 0 L150 0 Q200 0 210 30 L210 70 Q200 96 150 96 L60 96 Q10 96 0 70 Z" fill="url(#metal)" stroke="#6b7480" stroke-width="2"/>
+<path d="M18 36 Q26 16 64 16 L146 16 Q184 16 192 36 L192 68 Q184 84 146 84 L64 84 Q26 84 18 68 Z" fill="#3a3f47"/>
+<path d="M105 16 L105 84" stroke="#23272e" stroke-width="4"/>
+<circle cx="14" cy="50" r="6" fill="#6b7480"/><circle cx="196" cy="50" r="6" fill="#6b7480"/></g>
+<text x="150" y="324" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="16" fill="#3a3f47">BRAKE PADS</text>
+</svg>

@@ -25,6 +25,10 @@ Then open http://localhost:4173.
 
 All other data is also stored in the browser's localStorage. To restore the sample data, go to **Business console → Settings → Reset demo data**.
 
+## User guide (`#/guide`)
+
+The **📖 Заавар** page shows a step-by-step roadmap for each role: customer, owner/manager and mechanic. Steps are grouped into phases (e.g. one-time setup → every day → monitoring), and each step has a button that opens the matching page. Below the roadmap, a workflow diagram follows one booking from request to stock deduction and shows who handles each stage. The page can be printed. It is linked from the header, both halves of the home page and the login page.
+
 ## What's in it
 
 **Customer side** (`#/s/<business>/book`, `#/s/<business>/my`)
@@ -37,6 +41,10 @@ All other data is also stored in the browser's localStorage. To restore the samp
 - A technician picks their name (demo login) and sees the day's assigned jobs: bay, vehicle, customer, notes and the parts to prepare.
 - They can start a job and complete it. Completing a job records the parts used and deducts them from stock.
 - They can also take unassigned jobs that match their skills.
+- Mechanics can **register a new job** for their branch ("＋ Ажил бүртгэх"); it is assigned to them when they are free.
+- **🌙 Машин үлдээсэн:** when a customer leaves the car near closing time, the mechanic registers the work for the branch's next opening day. It is booked from opening time and marked "🚗 Машин байранд" on the board, the schedule and the booking.
+- **＋ Үйлчилгээ нэмэх** on a running or booked job adds services the customer asks for while there. The job's end time and price grow. If it no longer fits today (the branch closes, the bay is booked next, or the bay lacks the equipment), the extra work can be moved to the next morning instead. If no single bay can do all of it, it is split across bays one after another. When the job's own bay lacks the equipment for an added service, the system first tries to move the whole job (if it hasn't started) to a free bay that can do everything. Otherwise it books the extra service as a separate follow-up job in a capable bay, starting right after the current job. The popup shows this plan before you save. Services can also be removed, which shortens the job and lowers the price.
+- **✕ Цуцлах** cancels a job with a reason. Every change is kept in the booking's history.
 
 **Business console** (`#/admin`)
 - **Dashboard**: today's jobs, revenue, jobs still needing a technician, each technician's workload today, and stock alerts.
@@ -53,10 +61,25 @@ All other data is also stored in the browser's localStorage. To restore the samp
 - **Inventory** (`Агуулах`): stock is tracked per branch and grouped by **category** (e.g. Моторын тос, Шүүлтүүр, Тоормос). Each item has a brand and a package size, so one category can hold e.g. Pennzoil Platinum 5W-30 · 4л, Mobil 1 0W-40 · 450мл / 4л, and Liqui Moly Top Tec 4200 · 1л / 5л. Use the category chips and the search box to filter; click an item to edit it. The page shows on hand, reserved (parts needed for open bookings), available and reorder level, and staff can receive, count and transfer stock. Every change goes into a movement ledger.
   - **⬇ Excel загвар** downloads an `.xlsx` with every item and its current stock per branch (one column per branch), plus an instructions sheet.
   - **⬆ Excel оруулах** reads `.xlsx` (or `.csv`), matches rows by the "Код" column or by category + brand + name + size, adds new items, and shows a preview before anything changes. You choose whether the numbers **set the opening balance** (recorded as "Эхний үлдэгдэл") or are **added as a receipt**. Rows with errors are listed and skipped; a blank branch cell leaves that branch unchanged.
-  - When completing a job, staff can swap a part for another item in the same category (e.g. bulk 5W-30 → Mobil 1 · 4л).
-- **Settings**: business profile, equipment types and demo reset.
+  - Items also have a **sub-category**: a group of products that can replace each other (e.g. "Моторын тос", "Антифриз", "Тосны шүүлтүүр"). The category is for browsing; the sub-category decides which products are offered as alternatives.
+  - Every sample item comes with a drawn illustration (`assets/products/*.svg`). Other brands are shown with their name only, not their logos. Replace any of them with a real photo from the item form.
+  - Each item can have an optional **photo** (choose a file or drag it onto the item form). It is shrunk to 320 px and saved with the item, then shown as a thumbnail in the inventory list and on the product choices when finishing a job. If the browser's storage fills up, saving fails with a message asking you to remove some photos.
+  - **Finishing a job:** for each part line whose sub-category has more than one product, the mechanic must pick the product they actually used. Every option shows its stock and the amount to use, converted from the service's need (e.g. 4.5 л → Mobil 1 · 4л × 2, or 450мл × 10), plus any leftover. The best choice is marked **⭐ Санал болгох**: enough stock first, then least leftover, then the service's default, then cheapest. The finish button stays disabled until every such line is chosen. A line can also be marked "Ашиглаагүй" (not used).
+- **Sidebar:** split into daily work (Хяналтын самбар, Хуваарь, Захиалгууд) and a **Тохиргоо** submenu listed in setup order: Тоног төхөөрөмж → Салбар, бокс → Үйлчилгээ → Ажилтан → Агуулах → Байгууллага.
+- **Equipment** (`Тоног төхөөрөмж`): register the equipment types the business has (lifts, alignment rig, tire changer, A/C station…), with an optional note. Each row shows which bays have it and which services need it. Equipment that is still in use can't be deleted. A warning appears if a service needs equipment that no bay has.
+- **Settings** (`Байгууллага`): business profile and demo reset.
 
 There is one sample business, *Liqui Moly*, with 3 branches. Its logo is `assets/liqui-moly.png`. The site is still built for several businesses, so more can be added in `js/store.js`.
+
+## Phones and tablets
+
+The whole site works on phones (checked at 375 px wide). On small screens:
+- The top menu and the console menu become single rows you can scroll sideways.
+- Tables turn into stacked cards, with each value labelled by its column heading. `js/ui.js` adds the labels automatically to any table.
+- Popups slide up from the bottom and fill the width.
+- Service and product choices drop to one or two columns.
+
+Wide grids such as the schedule timeline and the capability matrices scroll sideways inside their card.
 
 ## Files
 
@@ -68,5 +91,6 @@ There is one sample business, *Liqui Moly*, with 3 branches. Its logo is `assets
 - `js/qr.js`: QR code generator (no dependencies)
 - `js/verify.js`: shared verify / change time / cancel actions
 - `js/xlsx.js`: Excel .xlsx writer/reader (no dependencies)
+- `js/guide.js`: role-based user guide and booking workflow
 - `js/select.js`: styled dropdowns
 - `css/styles.css`

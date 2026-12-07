@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 360" width="300" height="360">
+<defs>
+  <linearGradient id="shine" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".12"/><stop offset=".25" stop-color="#fff" stop-opacity=".25"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".15"/></linearGradient>
+  <linearGradient id="metal" x1="0" x2="1"><stop offset="0" stop-color="#8d96a3"/><stop offset=".35" stop-color="#eef1f5"/><stop offset=".65" stop-color="#c3cad3"/><stop offset="1" stop-color="#7d8794"/></linearGradient>
+</defs>
+<rect width="300" height="360" fill="#ffffff"/>
+<ellipse cx="150" cy="342" rx="110" ry="9" fill="#000" opacity=".08"/>
+
+<rect x="36" y="204" width="228" height="12" rx="3" fill="#e0b84a"/>
+<rect x="40" y="150" width="32" height="56" rx="4" fill="url(#metal)" stroke="#7d8794"/><text x="56" y="184" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="13" fill="#3a3f47">5g</text><rect x="77" y="150" width="32" height="56" rx="4" fill="url(#metal)" stroke="#7d8794"/><text x="93" y="184" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="13" fill="#3a3f47">5g</text><rect x="114" y="150" width="32" height="56" rx="4" fill="url(#metal)" stroke="#7d8794"/><text x="130" y="184" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="13" fill="#3a3f47">10g</text><rect x="151" y="150" width="32" height="56" rx="4" fill="url(#metal)" stroke="#7d8794"/><text x="167" y="184" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="13" fill="#3a3f47">10g</text><rect x="188" y="150" width="32" height="56" rx="4" fill="url(#metal)" stroke="#7d8794"/><text x="204" y="184" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="13" fill="#3a3f47">10g</text><rect x="225" y="150" width="32" height="56" rx="4" fill="url(#metal)" stroke="#7d8794"/><text x="241" y="184" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="13" fill="#3a3f47">20g</text>
+<text x="150" y="270" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="18" fill="#3a3f47">BALANCE</text>
+<text x="150" y="294" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="18" fill="#3a3f47">WEIGHTS</text>
+</svg>

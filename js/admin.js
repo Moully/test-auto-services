@@ -207,7 +207,7 @@
     const body = `
       <div class="detail-grid">
         <div><small class="muted">Дугаар</small><b>${esc(k.ref)}</b></div>
-        <div><small class="muted">Төлөв</small><span>${pill(k.status)} ${Verify.badge(k)}</span>${k.verifiedBy ? `<div class="muted xs">${esc(k.verifiedBy)} шалгасан</div>` : ''}</div>
+        <div><small class="muted">Төлөв</small><span>${pill(k.status)} ${Verify.badge(k)} ${Verify.carBadge(k)}</span>${k.verifiedBy ? `<div class="muted xs">${esc(k.verifiedBy)} шалгасан</div>` : ''}</div>
         <div><small class="muted">Хэзээ</small><b>${fmtDate(k.date)} · ${k.start}–${k.end}</b></div>
         <div><small class="muted">Хаана</small><b>${esc(b.name)} · ${esc(sl ? sl.name : '')}</b></div>
         <div><small class="muted">Үйлчлүүлэгч</small><b>${esc(k.customer.name)}</b><div class="small">${esc(k.customer.phone)} ${esc(k.customer.email || '')}</div></div>
@@ -224,13 +224,18 @@
       ${Verify.historyHtml(k)}
       <p class="muted small">${fmtDateTime(k.createdAt)}-нд ${esc(k.source)} захиалсан${k.completedAt ? ' · ' + fmtDateTime(k.completedAt) + '-нд дууссан' : ''}${k.autoClosed ? ` <span class="pill pill-gray">Дуусах цагаас ${S.OVERRUN}+ мин хэтэрсэн тул автоматаар хаагдсан</span>` : ''}</p>`;
     const footer = `
-      ${Verify.canAct(k) ? Verify.actions(k) : editable ? '<button class="btn danger-ghost" data-act="cancel">Цуцлах</button>' : ''}<span class="grow"></span>
-      ${k.status === 'booked' ? '<button class="btn" data-act="start">Ажил эхлүүлэх</button>' : ''}
-      ${editable ? '<button class="btn primary" data-act="complete">Дуусгаж, нөөцөөс хасах</button>' : '<button class="btn" data-close>Хаах</button>'}`;
+      ${Verify.canAct(k) ? Verify.actions(k) : editable ? '<button class="btn danger-ghost" data-job-cancel="' + k.id + '">✕ Цуцлах</button>' : ''}
+      ${editable ? `<button class="btn sm" data-job-add="${k.id}">± Үйлчилгээ</button>` : ''}
+      <span class="foot-primary">
+        ${k.status === 'booked' ? '<button class="btn" data-act="start">Ажил эхлүүлэх</button>' : ''}
+        ${editable ? '<button class="btn primary" data-act="complete">Дуусгаж, нөөцөөс хасах</button>' : '<button class="btn" data-close>Хаах</button>'}
+      </span>`;
     modal('Захиалга ' + k.ref, body, {
+      wide: true,
       footer,
       bind: (m) => {
         Verify.bind(m);
+        Verify.bindJobs(m);
         const ts = $('#techSel', m);
         if (ts) ts.addEventListener('change', () => {
           try { S.assignTech(t, k.id, ts.value || null); S.save(); toast(ts.value ? 'Механик хуваарилагдлаа' : 'Хуваарилалт цуцлагдлаа'); App.render(); } catch (err) { toast(err.message, 'error'); }
@@ -248,69 +253,126 @@
     });
   }
 
+  /**
+   * Ажил дуусгах: сэлбэгийн мөр бүрт механик бодитоор ашигласан бараагаа сонгоно.
+   * Ижил ангилалд олон бараа (ж: Mobil 1 4л, Liqui Moly 1л, задгай тос) байвал санал болгосныг ⭐-оор тэмдэглэж,
+   * сонголт хийтэл дуусгах товч идэвхгүй байна.
+   */
   function completeModal(id) {
     const t = T();
     const k = t.bookings.find((x) => x.id === id);
     const b = S.branch(t, k.branchId);
-    const rows = S.consumption(t, k.serviceIds);
+    const usedBy = (itemId) => k.serviceIds.filter((sid) => (S.svc(t, sid) || { consumes: [] }).consumes.some((c) => c.itemId === itemId)).map((sid) => S.svc(t, sid).name);
+    const lines = S.consumption(t, k.serviceIds).map((c) => {
+      const o = S.partOptions(t, b, c.itemId, c.qty);
+      const multi = o.options.length > 1;
+      return { baseId: c.itemId, opt: o, multi, chosen: multi ? null : c.itemId, qty: multi ? null : c.qty, services: usedBy(c.itemId) };
+    });
+    const extras = []; // нэмэлт сэлбэг: { itemId, qty }
+    const onHand = (itemId) => (b.stock[itemId] || { qty: 0 }).qty;
+    const unitOf = (itemId) => (S.item(t, itemId) || { unit: '' }).unit;
+    const qtyRow = (key, itemId, q) => {
+      const after = S.round2(onHand(itemId) - (Number(q) || 0));
+      return `<div class="pl-qty"><span>Зарцуулсан</span><input type="number" step="0.1" min="0" class="qty-in" data-q="${key}" value="${q}"> ${esc(unitOf(itemId))}
+        <span class="muted small">· үлдэгдэл ${qty(onHand(itemId))} → <b class="${after < 0 ? 'neg' : ''}" data-after="${key}">${qty(after)}</b></span></div>`;
+    };
     const draw = (m) => {
-      $('#parts', m).innerHTML = rows.map((r, i) => {
-        const it = S.item(t, r.itemId);
-        const onHand = (b.stock[r.itemId] || { qty: 0 }).qty;
-        const after = S.round2(onHand - (Number(r.qty) || 0));
-        // Ижил ангиллын өөр бараагаар солих боломж (ж: задгай тос → Mobil 1 4л)
-        const same = t.items.filter((x) => (x.category || 'Бусад') === (it.category || 'Бусад'));
-        const cell = same.length > 1
-          ? `<select class="swap-in" data-i="${i}">${same.map((x) => `<option value="${x.id}" ${x.id === it.id ? 'selected' : ''}>${esc(S.itemLabel(x))} — ${qty((b.stock[x.id] || { qty: 0 }).qty)} ${esc(x.unit)}</option>`).join('')}</select>`
-          : esc(S.itemLabel(it));
-        return `<tr><td>${cell}</td><td class="num">${qty(onHand)} ${esc(it.unit)}</td>
-          <td><input type="number" step="0.1" min="0" class="qty-in" data-i="${i}" value="${r.qty}"></td>
-          <td class="num after ${after < 0 ? 'neg' : ''}">${qty(after)}</td><td><button type="button" class="icon-btn" data-rm="${i}" aria-label="Хасах">✕</button></td></tr>`;
-      }).join('') || '<tr><td colspan="5" class="muted">Сэлбэг алга.</td></tr>';
-      on(m, '.qty-in', 'input', (e, inp) => {
-        const r = rows[inp.dataset.i]; r.qty = Number(inp.value);
-        const after = S.round2((b.stock[r.itemId] || { qty: 0 }).qty - (Number(inp.value) || 0));
-        const cell = inp.closest('tr').querySelector('.after'); cell.textContent = qty(after); cell.classList.toggle('neg', after < 0);
-      });
-      on(m, '[data-rm]', 'click', (e, x) => { rows.splice(Number(x.dataset.rm), 1); draw(m); });
-      on(m, '.swap-in', 'change', (e, sel) => {
-        const r = rows[sel.dataset.i];
-        const from = S.item(t, r.itemId), to = S.item(t, sel.value);
-        r.itemId = to.id;
-        if (from.unit !== to.unit) r.qty = 1; // нэгж өөр бол (л → ш) 1 савлагаа гэж эхлүүлнэ, ажилтан засна
+      $('#parts', m).innerHTML = lines.map((ln, i) => {
+        const it0 = S.item(t, ln.baseId);
+        const head = `<div class="pl-head"><div><b>${esc(ln.multi ? ln.opt.category : S.itemLabel(it0))}</b> — ${esc(ln.opt.needLabel)} хэрэгтэй
+            ${ln.services.length ? `<div class="muted xs">${esc(ln.services.join(', '))}</div>` : ''}</div>
+          ${ln.chosen === 'none' ? '<span class="pill pill-gray">Ашиглаагүй</span>' : ln.chosen ? '<span class="pill pill-green">✓ Сонгосон</span>' : '<span class="pill pill-amber">Сонгоно уу</span>'}</div>`;
+        let body = '';
+        if (ln.multi) {
+          body = `<div class="pl-opts">${ln.opt.options.map((o) => {
+            const sel = ln.chosen === o.item.id;
+            const out = o.onHand <= 0;
+            return `<button type="button" class="pl-opt ${sel ? 'sel' : ''} ${o.item.id === ln.opt.suggested ? 'sug' : ''}" data-pick="${i}:${o.item.id}" ${out ? 'disabled' : ''}>
+              ${o.item.id === ln.opt.suggested ? `<span class="sug-tag">⭐ Санал болгох${o.preferred ? ' · ' + esc(o.item.brand) : ''}</span>` : ''}
+              ${o.item.image ? `<img class="pl-img" src="${o.item.image}" alt="">` : '<span class="pl-img empty">📦</span>'}
+              <b>${esc(o.item.name)}</b>${o.item.size ? ` <span class="size-tag">${esc(o.item.size)}</span>` : ''}
+              <span class="muted xs">${esc(o.item.brand || '')}</span>
+              <span class="small">Үлдэгдэл: <b>${qty(o.onHand)} ${esc(o.item.unit)}</b></span>
+              <span class="small">Зарцуулах: <b>${qty(o.qty)} ${esc(o.item.unit)}</b>${o.waste > 0 ? ` <span class="muted xs">(илүүдэл ${qty(S.round2(o.waste / 1000))} ${String(o.item.unit).match(/кг|kg/i) ? 'кг' : 'л'})</span>` : ''}</span>
+              ${out ? '<span class="xs neg">Дууссан</span>' : !o.enough ? '<span class="xs warn-text">Хүрэлцэхгүй</span>' : ''}
+            </button>`;
+          }).join('')}</div>`;
+        }
+        if (ln.chosen && ln.chosen !== 'none') body += qtyRow('l' + i, ln.chosen, ln.qty);
+        const skip = ln.chosen === 'none'
+          ? `<button type="button" class="btn sm ghost" data-unskip="${i}">Буцаах</button>`
+          : `<button type="button" class="btn sm ghost" data-skip="${i}">Ашиглаагүй</button>`;
+        return `<div class="part-line ${ln.chosen ? 'done' : 'todo'}">${head}${ln.chosen === 'none' ? '' : body}<div class="pl-foot">${skip}</div></div>`;
+      }).join('') + extras.map((x, j) => `<div class="part-line done extra"><div class="pl-head"><div><b>${esc(S.itemLabel(S.item(t, x.itemId)))}</b> <span class="muted xs">нэмэлт</span></div>
+          <button type="button" class="icon-btn" data-rmx="${j}" aria-label="Хасах">✕</button></div>${qtyRow('x' + j, x.itemId, x.qty)}</div>`).join('')
+        || '<p class="muted">Энэ ажилд сэлбэг зарцуулахгүй.</p>';
+      const left = lines.filter((ln) => !ln.chosen).length;
+      $('#doComplete', m).disabled = left > 0;
+      $('#cmLeft', m).textContent = left ? `${left} мөрөнд ашигласан бараагаа сонгоно уу` : '';
+      on(m, '[data-pick]', 'click', (e, el) => {
+        const [i, itemId] = el.dataset.pick.split(':');
+        const ln = lines[i];
+        ln.chosen = itemId;
+        ln.qty = ln.opt.options.find((o) => o.item.id === itemId).qty;
         draw(m);
+      });
+      on(m, '[data-skip]', 'click', (e, el) => { lines[el.dataset.skip].chosen = 'none'; draw(m); });
+      on(m, '[data-unskip]', 'click', (e, el) => { const ln = lines[el.dataset.unskip]; ln.chosen = ln.multi ? null : ln.baseId; ln.qty = ln.multi ? null : ln.opt.options.find((o) => o.isDefault).qty; draw(m); });
+      on(m, '[data-rmx]', 'click', (e, el) => { extras.splice(Number(el.dataset.rmx), 1); draw(m); });
+      on(m, '.qty-in', 'input', (e, inp) => {
+        const key = inp.dataset.q;
+        const target = key[0] === 'l' ? lines[key.slice(1)] : extras[key.slice(1)];
+        target.qty = Number(inp.value);
+        const itemId = key[0] === 'l' ? target.chosen : target.itemId;
+        const after = S.round2(onHand(itemId) - (Number(inp.value) || 0));
+        const cell = m.querySelector(`[data-after="${key}"]`); cell.textContent = qty(after); cell.classList.toggle('neg', after < 0);
       });
     };
     modal(k.ref + ' — ажил дуусгах', `
-      <p class="muted">Бодитоор зарцуулсан бараа, хэмжээг шалгана уу (ижил ангиллын өөр брэнд, савлагаагаар сольж болно). Энэ хэмжээ <b>${esc(b.name)}</b>-ын агуулахаас хасагдаж, хөдөлгөөний бүртгэлд орно.</p>
-      <table class="table compact"><thead><tr><th>Бараа</th><th class="num">Үлдэгдэл</th><th>Зарцуулсан</th><th class="num">Дараа нь</th><th></th></tr></thead><tbody id="parts"></tbody></table>
+      <p class="muted">Бодитоор ашигласан бараагаа сонгоно уу. Ижил ангилалд хэд хэдэн бараа байвал (ж: өөр брэндийн тос, савлагаа) <b>⭐ санал болгосныг</b> харгалзан аль нэгийг нь сонгоно. Сонгосон хэмжээ <b>${esc(b.name)}</b>-ын агуулахаас хасагдана.</p>
+      <div id="parts" class="part-lines"></div>
       <div class="inline-form"><select id="addItem"><option value="">+ Нэмэлт сэлбэг нэмэх…</option>${S.itemGroups(t).map((g) => `<optgroup label="${esc(g.category)}">${g.items.map((i) => `<option value="${i.id}">${esc(S.itemLabel(i))} (${esc(i.unit)})</option>`).join('')}</optgroup>`).join('')}</select></div>`,
     {
       wide: true,
-      footer: '<button class="btn" data-close>Буцах</button><span class="grow"></span><button class="btn primary" id="doComplete">Дууссан гэж тэмдэглэх</button>',
+      footer: '<button class="btn" data-close>Буцах</button><span class="grow"></span><span class="muted small" id="cmLeft"></span><button class="btn primary" id="doComplete">Дууссан гэж тэмдэглэх</button>',
       bind: (m) => {
         draw(m);
         $('#addItem', m).addEventListener('change', (e) => {
           if (!e.target.value) return;
-          const ex = rows.find((r) => r.itemId === e.target.value);
-          if (ex) ex.qty = S.round2(Number(ex.qty) + 1); else rows.push({ itemId: e.target.value, qty: 1 });
+          const ex = extras.find((r) => r.itemId === e.target.value);
+          if (ex) ex.qty = S.round2(Number(ex.qty) + 1); else extras.push({ itemId: e.target.value, qty: 1 });
           e.target.value = ''; draw(m);
         });
         $('#doComplete', m).addEventListener('click', () => {
-          S.completeBooking(t, k.id, rows.map((r) => ({ itemId: r.itemId, qty: S.round2(Number(r.qty) || 0) })));
+          const used = lines.filter((ln) => ln.chosen && ln.chosen !== 'none').map((ln) => ({ itemId: ln.chosen, qty: S.round2(Number(ln.qty) || 0) }))
+            .concat(extras.map((x) => ({ itemId: x.itemId, qty: S.round2(Number(x.qty) || 0) })));
+          // ижил барааг нэгтгэнэ
+          const merged = {};
+          used.forEach((u) => { merged[u.itemId] = S.round2((merged[u.itemId] || 0) + u.qty); });
+          S.completeBooking(t, k.id, Object.keys(merged).map((itemId) => ({ itemId, qty: merged[itemId] })));
           closeModal(); commit('Ажил дууслаа — нөөц шинэчлэгдлээ');
         });
       },
     });
   }
 
-  /** prefill: { phone, vehicleType, serviceIds, requestId } — QR хүсэлтээс захиалга үүсгэх үед */
+  /**
+   * prefill: { phone, vehicleType, serviceIds, requestId } — QR хүсэлтээс захиалга үүсгэх үед
+   *          { lockBranch, techId, source, title, overnight } — механик өөрөө ажил бүртгэх үед
+   */
   function walkInModal(branchId, date, prefill) {
     prefill = prefill || {};
     const t = T();
-    const st = { branchId, date, vehicleType: prefill.vehicleType || 'car', serviceIds: (prefill.serviceIds || []).slice(), time: '', slotId: '', techId: '' };
+    const st = { branchId, date, vehicleType: prefill.vehicleType || 'car', serviceIds: (prefill.serviceIds || []).slice(), time: '', slotId: '', techId: '', overnight: !!prefill.overnight, prefTech: prefill.techId || '' };
     const draw = (m) => {
       const b = S.branch(t, st.branchId);
+      // 🌙 Машиныг үлдээсэн: салбарын дараагийн ажлын өдрийн өглөө
+      if (st.overnight) {
+        const day = S.nextOpenDay(b, S.today());
+        if (day) st.date = day.date;
+        const di = $('#wi', m).elements.date; di.value = st.date; di.disabled = true;
+        $('#wiNight', m).textContent = day ? `Машин байранд үлдэнэ · ${fmtDate(day.date, true)}, салбар ${day.open}-д нээгдэнэ` : 'Ойрын өдрүүдэд салбар ажиллахгүй';
+      } else { $('#wi', m).elements.date.disabled = false; $('#wiNight', m).textContent = ''; }
       const offered = S.branchServiceIds(b);
       st.serviceIds = st.serviceIds.filter((id) => offered.includes(id));
       const av = st.serviceIds.length ? S.availability(t, b, st.date, st.serviceIds, st.vehicleType, 15) : { times: [] };
@@ -320,18 +382,18 @@
       if (!free.find((s) => s.id === st.slotId)) st.slotId = free.length ? free[0].id : '';
       const start = st.time ? S.toMin(st.time) : 0;
       const techs = st.time ? S.freeTechs(t, b.id, st.date, start, start + S.totalDuration(t, st.serviceIds), st.serviceIds) : [];
-      if (!techs.find((s) => s.id === st.techId)) st.techId = techs.length ? techs[0].id : '';
+      if (!techs.find((s) => s.id === st.techId)) st.techId = techs.find((s) => s.id === st.prefTech) ? st.prefTech : (techs.length ? techs[0].id : '');
       const short = st.serviceIds.length ? S.shortages(t, b, st.serviceIds) : [];
       const fit = st.serviceIds.length ? S.branchFit(t, b, st.serviceIds, st.vehicleType) : { ok: true, reasons: [] };
       $('#wiDyn', m).innerHTML = `
         <h4 class="label">${esc(b.name)}-ын үйлчилгээ</h4>
-        <div class="check-grid">${offered.map((id) => { const s = S.svc(t, id); return `<label class="check"><input type="checkbox" name="svc" value="${id}" ${st.serviceIds.includes(id) ? 'checked' : ''}> ${esc(s.name)} <span class="muted small">${dur(s.duration)}</span></label>`; }).join('')}</div>
+        <div class="svc-pick">${offered.map((id) => { const s = S.svc(t, id); return `<label class="svc-tile"><input type="checkbox" name="svc" value="${id}" ${st.serviceIds.includes(id) ? 'checked' : ''}><span class="svc-name">${esc(s.name)}</span><span class="svc-dur">${dur(s.duration)}</span></label>`; }).join('')}</div>
         ${fit.reasons.map((r) => `<div class="notice warn">${esc(r)}</div>`).join('')}
         ${short.map((s) => `<div class="notice warn">Нөөц бага: ${esc(S.item(t, s.itemId).name)} — ${qty(s.need)} хэрэгтэй, ${qty(s.have)} байна. Захиалах боломжтой.</div>`).join('')}
-        <div class="form-grid three">
+        <div class="form-grid">
           <label>Эхлэх цаг<select name="time" ${okTimes.length ? '' : 'disabled'}>${okTimes.map((x) => `<option ${x.time === st.time ? 'selected' : ''}>${x.time}</option>`).join('') || '<option>Сул цаг алга</option>'}</select></label>
           <label>Бокс<select name="slot" ${free.length ? '' : 'disabled'}>${free.map((s) => `<option value="${s.id}" ${s.id === st.slotId ? 'selected' : ''}>${esc(s.name)}</option>`).join('') || '<option>—</option>'}</select></label>
-          <label>Механик<select name="tech"><option value="">— Дараа хуваарилах —</option>${techs.map((s) => `<option value="${s.id}" ${s.id === st.techId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
+          <label class="span2">Механик<select name="tech"><option value="">— Дараа хуваарилах —</option>${techs.map((s) => `<option value="${s.id}" ${s.id === st.techId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
         </div>
         ${st.time && !techs.length ? '<div class="notice warn">Энэ цагт чөлөөтэй, ур чадвар тохирох механик алга. Дараа нь хуваарилж болно.</div>' : ''}
         ${av.closed ? `<div class="notice">Энэ өдөр салбар амарна${av.note ? ' (' + esc(av.note) + ')' : ''}.</div>` : ''}`;
@@ -341,10 +403,15 @@
       on(m, '#wiDyn select[name=tech]', 'change', (e, el) => { st.techId = el.value; });
       $('#wiSave', m).disabled = !(st.serviceIds.length && st.time && st.slotId);
     };
-    modal('Шинэ захиалга (биеэр / утсаар)', `
+    modal(prefill.title || 'Шинэ захиалга (биеэр / утсаар)', `
       <form id="wi">
+        <div class="mode-toggle when-toggle">
+          <label class="${st.overnight ? '' : 'on'}"><input type="radio" name="when" value="now" ${st.overnight ? '' : 'checked'}>🔧 Өнөөдөр / сонгосон өдөр</label>
+          <label class="${st.overnight ? 'on' : ''}"><input type="radio" name="when" value="night" ${st.overnight ? 'checked' : ''}>🌙 Машин үлдээсэн — дараагийн өглөө</label>
+        </div>
+        <p class="muted small" id="wiNight"></p>
         <div class="form-grid">
-          <label>Салбар<select name="branch">${branchOpts(t, branchId)}</select></label>
+          <label>Салбар<select name="branch" ${prefill.lockBranch ? 'disabled' : ''}>${branchOpts(t, branchId)}</select></label>
           <label>Өдөр<input type="date" name="date" value="${date}" min="${S.today()}"></label>
           <label class="span2">Тээврийн хэрэгслийн төрөл<select name="vt">${S.VEHICLES.map((v) => `<option value="${v.id}" ${v.id === st.vehicleType ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></label>
         </div>
@@ -364,6 +431,12 @@
         f.elements.branch.addEventListener('change', () => { st.branchId = f.elements.branch.value; draw(m); });
         f.elements.date.addEventListener('change', () => { st.date = f.elements.date.value || S.today(); draw(m); });
         f.elements.vt.addEventListener('change', () => { st.vehicleType = f.elements.vt.value; draw(m); });
+        on(m, 'input[name=when]', 'change', (e, r) => {
+          st.overnight = r.value === 'night';
+          if (!st.overnight) { st.date = date; f.elements.date.value = date; }
+          m.querySelectorAll('.when-toggle label').forEach((l) => l.classList.toggle('on', l.contains(r)));
+          st.time = ''; draw(m);
+        });
         $('#wiSave', m).addEventListener('click', () => {
           if (!f.reportValidity()) return;
           const d = formData(f);
@@ -371,8 +444,10 @@
             const bk = S.createBooking(t, {
               branchId: st.branchId, slotId: st.slotId, serviceIds: st.serviceIds, date: st.date, start: st.time, vehicleType: st.vehicleType,
               technicianId: st.techId || null,
-              customer: { name: d.name, phone: d.phone, email: '' }, vehicle: { plate: d.plate.toUpperCase(), model: d.model }, source: 'ресепшнээр',
+              customer: { name: d.name, phone: d.phone, email: '' }, vehicle: { plate: d.plate.toUpperCase(), model: d.model }, source: prefill.source || 'ресепшнээр',
+              carOnSite: st.overnight, notes: st.overnight ? 'Машин байранд үлдсэн — өглөө хийнэ' : '',
             }, { skipStockCheck: true });
+            S.logHistory(bk, (S.session() || { user: { name: 'Ажилтан' } }).user.name, 'created', st.overnight ? 'Машин байранд үлдээсэн' : '');
             if (prefill.requestId) S.setRequestStatus(t, prefill.requestId, 'booked', { bookingRef: bk.ref });
             closeModal(); commit(bk.ref + ' захиалга үүслээ');
           } catch (err) { toast(err.message, 'error'); }
@@ -398,7 +473,7 @@
     const nowLine = date === S.today() && S.nowMin() > open && S.nowMin() < close ? `<div class="now-line" style="left:${pct(S.nowMin())}%"></div>` : '';
     const go = (d, v) => `#/admin/schedule?branch=${b.id}&date=${d}&view=${v || view}`;
     const block = (k, sub) => `
-      <button class="tl-block st-${k.status} ${k.technicianId ? '' : 'unassigned'} ${k.status === 'booked' && !k.verified ? 'unverified' : ''}" data-open="${k.id}" style="left:${pct(S.toMin(k.start))}%;width:${pct(S.toMin(k.end)) - pct(S.toMin(k.start))}%" title="${esc(k.start + '–' + k.end + ' ' + svcNames(t, k.serviceIds) + ' · ' + k.customer.name)}">
+      <button class="tl-block st-${k.status} ${k.technicianId ? '' : 'unassigned'} ${k.status === 'booked' && !k.verified ? 'unverified' : ''} ${k.carOnSite && k.status !== 'completed' ? 'carsite' : ''}" data-open="${k.id}" style="left:${pct(S.toMin(k.start))}%;width:${pct(S.toMin(k.end)) - pct(S.toMin(k.start))}%" title="${esc(k.start + '–' + k.end + ' ' + svcNames(t, k.serviceIds) + ' · ' + k.customer.name)}">
         <b>${k.start} ${esc(k.vehicle.plate)}</b><span>${esc(svcNames(t, k.serviceIds))}</span><span class="who">${esc(sub)}</span></button>`;
     let rows;
     if (view === 'bay') {
@@ -985,7 +1060,8 @@
   // ======================= АГУУЛАХ =======================
   const MV_LABEL = { service: 'Ажилд зарцуулсан', receive: 'Орлого', adjust: 'Тооллого', opening: 'Эхний үлдэгдэл', transfer_in: 'Шилжүүлэг (орсон)', transfer_out: 'Шилжүүлэг (гарсан)' };
   const invUI = { collapsed: {} }; // ангилал хураасан эсэх (хуудас солигдоход хадгална)
-  const itemName = (it) => `<b>${esc(it.name)}</b>${it.size ? ` <span class="size-tag">${esc(it.size)}</span>` : ''}${it.brand ? `<div class="muted xs">${esc(it.brand)}</div>` : ''}`;
+  const thumb = (it, cls) => (it.image ? `<img class="thumb ${cls || ''}" src="${it.image}" alt="">` : `<span class="thumb empty ${cls || ''}">📦</span>`);
+  const itemName = (it) => `${thumb(it)}<span class="item-txt"><b>${esc(it.name)}</b>${it.size ? ` <span class="size-tag">${esc(it.size)}</span>` : ''}<div class="muted xs">${[it.subcategory && it.subcategory !== it.category ? it.subcategory : '', it.brand].filter(Boolean).map(esc).join(' · ')}</div></span>`;
 
   function inventory(el, params) {
     const t = T();
@@ -997,7 +1073,7 @@
     const allGroups = S.itemGroups(t);
     const groups = allGroups
       .filter((g) => !cat || g.category === cat)
-      .map((g) => ({ category: g.category, items: g.items.filter((it) => !q || [it.name, it.brand, it.size, it.category].join(' ').toLowerCase().includes(q)) }))
+      .map((g) => ({ category: g.category, items: g.items.filter((it) => !q || [it.name, it.brand, it.size, it.category, it.subcategory].join(' ').toLowerCase().includes(q)) }))
       .filter((g) => g.items.length);
     const groupHead = (g, cols, extra) => `<tr class="cat-row ${invUI.collapsed[g.category] ? 'collapsed' : ''}" data-cat="${esc(g.category)}">
       <td colspan="${cols}"><span class="cat-chev">▾</span> <b>${esc(g.category)}</b> <span class="muted small">${g.items.length} бараа</span>${extra ? `<span class="cat-extra">${extra}</span>` : ''}</td></tr>`;
@@ -1115,32 +1191,62 @@
   }
 
   /** Бараа нэмэх / засах (ангилал, брэнд, хэмжээ) */
+  /** Бараа нэмэх / засах: зүүн талд зураг (заавал биш), баруун талд 2 баганатай талбарууд */
   function itemModal(t, it, defaultCat) {
     const isNew = !it;
-    const d0 = it || { name: '', category: defaultCat || '', brand: '', size: '', unit: 'ш', cost: 0 };
+    const d0 = it || { name: '', category: defaultCat || '', subcategory: '', brand: '', size: '', unit: 'ш', cost: 0, image: '' };
+    let image = d0.image || '';
     const cats = Array.from(new Set(t.items.map((x) => x.category).filter(Boolean)));
+    const subs = Array.from(new Set(t.items.map((x) => x.subcategory).filter(Boolean)));
     const brands = Array.from(new Set(t.items.map((x) => x.brand).filter(Boolean)));
     const usedBy = isNew ? [] : t.services.filter((sv) => sv.consumes.some((c) => c.itemId === it.id));
     const hasStock = !isNew && t.branches.some((b) => (b.stock && b.stock[it.id] ? b.stock[it.id].qty : 0) !== 0);
-    modal(isNew ? 'Шинэ бараа' : S.itemLabel(it) + ' — засах', `<form id="itF" class="form-grid">
-        <label>Ангилал<input name="category" list="catList" value="${esc(d0.category)}" required placeholder="Моторын тос, Шүүлтүүр…"></label>
-        <label>Брэнд<input name="brand" list="brandList" value="${esc(d0.brand)}" placeholder="Mobil 1, Pennzoil, Liqui Moly…"></label>
-        <datalist id="catList">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
-        <datalist id="brandList">${brands.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
-        <label class="span2">Барааны нэр<input name="name" value="${esc(d0.name)}" required placeholder="Mobil 1 0W-40"></label>
-        <label>Хэмжээ / савлагаа<input name="size" value="${esc(d0.size)}" placeholder="450мл, 4л, 5л…"></label>
-        <label>Хэмжих нэгж<input name="unit" value="${esc(d0.unit)}" required placeholder="ш, л, иж, кг…"></label>
-        <label>Нэгжийн өртөг (₮)<input name="cost" type="number" min="0" step="100" value="${d0.cost || 0}"></label>
-        ${isNew ? '<label>Дахин захиалах түвшин<input name="reorder" type="number" min="0" step="1" value="5"></label>' : ''}
-      </form>
+    const hint = (txt) => `<span class="hint" title="${esc(txt)}" aria-label="${esc(txt)}">ⓘ</span>`;
+    modal(isNew ? 'Шинэ бараа' : S.itemLabel(it) + ' — засах', `
+      <div class="item-form">
+        <div class="img-pick" id="imgPick">
+          <div class="img-box" id="imgBox"></div>
+          <label class="btn sm">📷 Зураг сонгох<input type="file" id="imgFile" accept="image/*" hidden></label>
+          <button type="button" class="btn sm ghost" id="imgDel">Зураг хасах</button>
+          <p class="muted xs">Заавал биш. Ажил дуусгахад механик барааг зургаар нь танина. Чирж оруулж болно.</p>
+        </div>
+        <form id="itF" class="form-grid">
+          <label><span class="lbl">Ангилал</span><input name="category" list="catList" value="${esc(d0.category)}" required placeholder="Моторын тос, Шүүлтүүр…"></label>
+          <label><span class="lbl">Дэд ангилал ${hint('Хооронд нь орлуулж болох бараанууд нэг дэд ангилалд байна. Ажил дуусгахад механикт эдгээрээс сонгох санал гарна.')}</span><input name="subcategory" list="subList" value="${esc(d0.subcategory || '')}" placeholder="Моторын тос, Антифриз…"></label>
+          <label><span class="lbl">Брэнд</span><input name="brand" list="brandList" value="${esc(d0.brand)}" placeholder="Mobil 1, Pennzoil, Liqui Moly…"></label>
+          <label><span class="lbl">Барааны нэр</span><input name="name" value="${esc(d0.name)}" required placeholder="Mobil 1 0W-40"></label>
+          <label><span class="lbl">Хэмжээ / савлагаа</span><input name="size" value="${esc(d0.size)}" placeholder="450мл, 4л, 5л…"></label>
+          <label><span class="lbl">Хэмжих нэгж</span><input name="unit" value="${esc(d0.unit)}" required placeholder="ш, л, иж, кг…"></label>
+          <label class="${isNew ? '' : 'span2'}"><span class="lbl">Нэгжийн өртөг (₮)</span><input name="cost" type="number" min="0" step="100" value="${d0.cost || 0}"></label>
+          ${isNew ? '<label><span class="lbl">Дахин захиалах түвшин</span><input name="reorder" type="number" min="0" step="1" value="5"></label>' : ''}
+        </form>
+      </div>
+      <datalist id="catList">${cats.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
+      <datalist id="subList">${subs.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
+      <datalist id="brandList">${brands.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
       ${usedBy.length ? `<p class="muted small">Энэ барааг ашигладаг үйлчилгээ: ${esc(usedBy.map((x) => x.name).join(', '))}</p>` : ''}`, {
       wide: true,
       footer: `${!isNew ? `<button class="btn danger-ghost" id="itDel" ${usedBy.length || hasStock ? 'disabled title="Үйлчилгээнд ашиглагдаж эсвэл үлдэгдэлтэй байна"' : ''}>Устгах</button>` : ''}<span class="grow"></span><button class="btn" data-close>Болих</button><button class="btn primary" id="itSave">${isNew ? 'Үүсгэх' : 'Хадгалах'}</button>`,
       bind: (m) => {
+        const drawImg = () => {
+          $('#imgBox', m).innerHTML = image ? `<img src="${image}" alt="">` : '<span class="img-empty">📦<small>Зураггүй</small></span>';
+          $('#imgDel', m).hidden = !image;
+        };
+        const take = async (file) => {
+          if (!file || !file.type.startsWith('image/')) { toast('Зурган файл сонгоно уу', 'error'); return; }
+          try { image = await UI.readImage(file, 320); drawImg(); } catch (e) { toast('Зургийг уншиж чадсангүй', 'error'); }
+        };
+        drawImg();
+        $('#imgFile', m).addEventListener('change', (e) => take(e.target.files[0]));
+        $('#imgDel', m).addEventListener('click', () => { image = ''; drawImg(); });
+        const pick = $('#imgPick', m);
+        pick.addEventListener('dragover', (e) => { e.preventDefault(); pick.classList.add('drag'); });
+        pick.addEventListener('dragleave', () => pick.classList.remove('drag'));
+        pick.addEventListener('drop', (e) => { e.preventDefault(); pick.classList.remove('drag'); take(e.dataTransfer.files[0]); });
         $('#itSave', m).addEventListener('click', () => {
           const f = $('#itF', m); if (!f.reportValidity()) return;
           const d = formData(f);
-          const fields = { name: d.name.trim(), category: d.category.trim(), brand: d.brand.trim(), size: d.size.trim(), unit: d.unit.trim(), cost: Number(d.cost) || 0 };
+          const fields = { name: d.name.trim(), category: d.category.trim(), subcategory: (d.subcategory || '').trim() || d.category.trim(), brand: d.brand.trim(), size: d.size.trim(), unit: d.unit.trim(), cost: Number(d.cost) || 0, image };
           if (isNew) {
             const ni = Object.assign({ id: S.uid('it') }, fields);
             t.items.push(ni);
@@ -1160,13 +1266,13 @@
   }
 
   // ---------- Excel: загвар татах, эхний үлдэгдэл оруулах ----------
-  const XL_COLS = ['Код', 'Ангилал', 'Брэнд', 'Бараа', 'Хэмжээ', 'Нэгж', 'Нэгжийн өртөг (₮)', 'Захиалах түвшин'];
+  const XL_COLS = ['Код', 'Ангилал', 'Дэд ангилал', 'Брэнд', 'Бараа', 'Хэмжээ', 'Нэгж', 'Нэгжийн өртөг (₮)', 'Захиалах түвшин'];
   function downloadTemplate(t) {
     const head = XL_COLS.concat(t.branches.map((b) => b.name));
     const rows = [head];
     S.itemGroups(t).forEach((g) => g.items.forEach((it) => {
       const reorder = Math.max(...t.branches.map((b) => (b.stock && b.stock[it.id] ? b.stock[it.id].reorder : 0)));
-      rows.push([it.id, it.category || '', it.brand || '', it.name, it.size || '', it.unit, it.cost || 0, reorder || '',
+      rows.push([it.id, it.category || '', it.subcategory || '', it.brand || '', it.name, it.size || '', it.unit, it.cost || 0, reorder || '',
         ...t.branches.map((b) => (b.stock && b.stock[it.id] ? b.stock[it.id].qty : 0))]);
     }));
     const help = [
@@ -1174,7 +1280,7 @@
       [''],
       ['1. "Бараа" хуудсанд мөр бүр нэг бараа. Одоо байгаа бараа, үлдэгдэл урьдчилан бөглөгдсөн.'],
       ['2. Шинэ бараа нэмэх бол доод талд шинэ мөр нэмж "Код"-ыг хоосон үлдээнэ.'],
-      ['3. Ангилал: Моторын тос, Шүүлтүүр, Тоормос гэх мэт. Нэг ангилалд олон брэнд, хэмжээ байж болно (ж: Mobil 1 0W-40 · 450мл, 4л).'],
+      ['3. Ангилал: Моторын тос, Шүүлтүүр, Тоормос гэх мэт. Дэд ангилал: хооронд нь орлуулж болох бараа (ж: Тосны шүүлтүүр, Агаарын шүүлтүүр). Нэг дэд ангилалд олон брэнд, хэмжээ байж болно (ж: Mobil 1 0W-40 · 450мл, 4л).'],
       ['4. Салбарын багана бүрт тухайн салбарын үлдэгдлийн тоог бичнэ (нэгжээр). Хоосон үлдээвэл тэр салбарын үлдэгдэл өөрчлөгдөхгүй.'],
       ['5. "Код" баганыг өөрчлөхгүй байна уу — системийн бараатай тааруулахад ашиглана.'],
       ['6. Хадгалаад Агуулах → "⬆ Excel оруулах" товчоор файлаа сонгоно. Оруулахаас өмнө өөрчлөлтийг харуулж баталгаажуулна.'],
@@ -1182,7 +1288,7 @@
       ['Салбарууд: ' + t.branches.map((b) => b.name).join(', ')],
     ];
     const blob = XLSX.build([
-      { name: 'Бараа', rows, header: true, widths: [16, 18, 14, 34, 10, 8, 16, 14, ...t.branches.map(() => 14)] },
+      { name: 'Бараа', rows, header: true, widths: [16, 18, 20, 14, 34, 10, 8, 16, 14, ...t.branches.map(() => 14)] },
       { name: 'Заавар', rows: help, widths: [110] },
     ]);
     XLSX.download(blob, `${t.name.replace(/\s+/g, '-')}-агуулах-${S.today()}.xlsx`);
@@ -1204,7 +1310,7 @@
     if (hi < 0) { toast('"Бараа" гэсэн гарчигтай багана олдсонгүй. Загварыг татаж ашиглана уу.', 'error'); return; }
     const head = rows[hi].map(normH);
     const col = (name) => head.indexOf(normH(name));
-    const c = { code: col('Код'), cat: col('Ангилал'), brand: col('Брэнд'), name: col('Бараа'), size: col('Хэмжээ'), unit: col('Нэгж'), cost: head.findIndex((h) => h.startsWith('нэгжийн өртөг')), reorder: col('Захиалах түвшин') };
+    const c = { code: col('Код'), cat: col('Ангилал'), sub: col('Дэд ангилал'), brand: col('Брэнд'), name: col('Бараа'), size: col('Хэмжээ'), unit: col('Нэгж'), cost: head.findIndex((h) => h.startsWith('нэгжийн өртөг')), reorder: col('Захиалах түвшин') };
     const brCols = t.branches.map((b) => ({ b, i: head.findIndex((h) => h === normH(b.name)) })).filter((x) => x.i >= 0);
     if (!brCols.length) { toast('Салбарын нэртэй багана олдсонгүй (' + t.branches.map((b) => b.name).join(', ') + ')', 'error'); return; }
     const val = (r, i) => (i >= 0 && r[i] != null ? String(r[i]).trim() : '');
@@ -1213,10 +1319,11 @@
     rows.slice(hi + 1).forEach((r, k) => {
       if (!r || !r.some((x) => String(x || '').trim())) return;
       const line = hi + 2 + k;
-      const rec = { line, errors: [], fields: { category: val(r, c.cat), brand: val(r, c.brand), name: val(r, c.name), size: val(r, c.size), unit: val(r, c.unit) || 'ш' } };
+      const rec = { line, errors: [], fields: { category: val(r, c.cat), subcategory: val(r, c.sub), brand: val(r, c.brand), name: val(r, c.name), size: val(r, c.size), unit: val(r, c.unit) || 'ш' } };
       const cost = parseNum(val(r, c.cost)), reorder = parseNum(val(r, c.reorder));
       if (!rec.fields.name) rec.errors.push('Барааны нэр хоосон');
       if (!rec.fields.category) rec.fields.category = 'Бусад';
+      if (!rec.fields.subcategory) { if (c.sub >= 0) rec.fields.subcategory = rec.fields.category; else delete rec.fields.subcategory; }
       if (Number.isNaN(cost)) rec.errors.push('Өртөг тоо биш'); else if (cost != null) rec.fields.cost = cost;
       if (Number.isNaN(reorder)) rec.errors.push('Захиалах түвшин тоо биш'); else rec.reorder = reorder;
       rec.qty = brCols.map(({ b, i }) => {
@@ -1290,34 +1397,93 @@
     });
   }
 
+  // ======================= ТОНОГ ТӨХӨӨРӨМЖ =======================
+  /** Тоног төхөөрөмжийн төрөл: бокс бүрт суурилуулж, үйлчилгээ бүрт шаардлага болгож ашиглана. */
+  function equipment(el) {
+    const t = T();
+    const usage = (id) => ({
+      bays: t.branches.flatMap((b) => b.slots.filter((s) => s.equipment.includes(id)).map((s) => ({ b, s }))),
+      services: t.services.filter((sv) => sv.requires.includes(id)),
+    });
+    el.innerHTML = `
+      <div class="page-head"><div><h1>Тоног төхөөрөмж</h1>
+        <p class="muted">Эхлээд байгууллагад байгаа тоног төхөөрөмжийн төрлүүдээ бүртгэнэ. Дараа нь <a href="#/admin/branches">бокс бүрт</a> аль нь суурилагдсаныг, <a href="#/admin/services">үйлчилгээ бүрт</a> аль нь шаардлагатайг сонгоно.</p></div>
+        <button class="btn primary" id="addEq">+ Тоног төхөөрөмж нэмэх</button></div>
+      <div class="setup-steps">
+        <span class="on">① Тоног төхөөрөмж</span><span>→</span><a href="#/admin/branches">② Салбар, бокс</a><span>→</span><a href="#/admin/services">③ Үйлчилгээ</a>
+      </div>
+      <section class="card">
+        <table class="table"><thead><tr><th>Тоног төхөөрөмж</th><th>Суурилуулсан бокс</th><th>Шаардлагатай үйлчилгээ</th><th></th></tr></thead><tbody>
+          ${t.equipment.map((e) => {
+            const u = usage(e.id);
+            return `<tr>
+              <td><b>${esc(e.name)}</b>${e.note ? `<div class="muted xs">${esc(e.note)}</div>` : ''}</td>
+              <td class="small">${u.bays.length ? u.bays.map(({ b, s }) => `<span class="chip xs">${esc(b.name)} · ${esc(s.name)}</span>`).join('') : '<span class="muted">Аль ч бокст байхгүй</span>'}</td>
+              <td class="small">${u.services.length ? esc(u.services.map((x) => x.name).join(', ')) : '<span class="muted">—</span>'}</td>
+              <td class="right nowrap"><button class="btn sm" data-eq-edit="${e.id}">Засах</button></td></tr>`;
+          }).join('') || '<tr><td colspan="4" class="muted">Тоног төхөөрөмж бүртгээгүй байна.</td></tr>'}
+        </tbody></table>
+        ${t.equipment.some((e) => usage(e.id).services.length && !usage(e.id).bays.length)
+          ? `<div class="notice warn">Анхааруулга: ${esc(t.equipment.filter((e) => usage(e.id).services.length && !usage(e.id).bays.length).map((e) => e.name).join(', '))} ямар ч бокст суурилуулаагүй тул түүнийг шаарддаг үйлчилгээг захиалах боломжгүй.</div>` : ''}
+      </section>`;
+    $('#addEq', el).addEventListener('click', () => equipmentModal(t, null));
+    on(el, '[data-eq-edit]', 'click', (e, x) => equipmentModal(t, t.equipment.find((q) => q.id === x.dataset.eqEdit)));
+
+    function equipmentModal(tt, eq) {
+      const isNew = !eq;
+      const u = isNew ? { bays: [], services: [] } : usage(eq.id);
+      const used = u.bays.length || u.services.length;
+      modal(isNew ? 'Тоног төхөөрөмж нэмэх' : eq.name + ' — засах', `<form id="eqF" class="form-grid">
+          <label class="span2">Нэр<input name="name" value="${esc(eq ? eq.name : '')}" required placeholder="Жишээ нь: Шүүлтүүр цэвэрлэгч, Дугуй задлагч"></label>
+          <label class="span2">Тайлбар <span class="muted xs">(заавал биш)</span><input name="note" value="${esc(eq && eq.note ? eq.note : '')}" placeholder="Загвар, даац, анхаарах зүйл…"></label>
+        </form>
+        ${used ? `<p class="muted small">Ашиглаж буй: ${u.bays.length} бокс, ${u.services.length} үйлчилгээ. Устгахын өмнө бокс, үйлчилгээнээс хасна уу.</p>` : ''}`, {
+        footer: `${!isNew ? `<button class="btn danger-ghost" id="eqDel" ${used ? 'disabled title="Бокс эсвэл үйлчилгээнд ашиглагдаж байна"' : ''}>Устгах</button>` : ''}<span class="grow"></span><button class="btn" data-close>Болих</button><button class="btn primary" id="eqSave">${isNew ? 'Нэмэх' : 'Хадгалах'}</button>`,
+        bind: (m) => {
+          $('#eqSave', m).addEventListener('click', () => {
+            const f = $('#eqF', m); if (!f.reportValidity()) return;
+            const d = formData(f);
+            const name = d.name.trim();
+            if (tt.equipment.some((q) => q !== eq && q.name.toLowerCase() === name.toLowerCase())) { toast('Ийм нэртэй тоног төхөөрөмж бүртгэлтэй байна', 'error'); return; }
+            if (isNew) tt.equipment.push({ id: S.uid('eq'), name, note: d.note.trim() });
+            else Object.assign(eq, { name, note: d.note.trim() });
+            closeModal(); commit(isNew ? 'Тоног төхөөрөмж нэмэгдлээ' : 'Хадгалагдлаа');
+          });
+          const del = $('#eqDel', m);
+          if (del) del.addEventListener('click', () => {
+            if (!confirm(eq.name + '-г устгах уу?')) return;
+            tt.equipment = tt.equipment.filter((q) => q.id !== eq.id);
+            closeModal(); commit('Тоног төхөөрөмж устгагдлаа');
+          });
+        },
+      });
+    }
+  }
+
   // ======================= ТОХИРГОО =======================
   function settings(el) {
     const t = T();
     el.innerHTML = `
-      <div class="page-head"><div><h1>Тохиргоо</h1><p class="muted">Байгууллагын мэдээлэл, боксуудад байж болох тоног төхөөрөмжийн төрлүүд.</p></div></div>
-      <div class="grid-2">
+      <div class="page-head"><div><h1>Тохиргоо</h1><p class="muted">Байгууллагын мэдээлэл, демо өгөгдөл. Тоног төхөөрөмжийн төрлийг <a href="#/admin/equipment">Тоног төхөөрөмж</a> хэсгээс тохируулна.</p></div></div>
+      <div class="grid-2 settings-grid">
         <section class="card"><h3>Байгууллагын мэдээлэл</h3>
           <form id="prF" class="form-grid">
             <label class="span2">Байгууллагын нэр<input name="name" value="${esc(t.name)}" required></label>
             <label>Захиалгын дугаарын угтвар<input name="prefix" value="${esc(t.prefix)}" maxlength="4" required></label>
-            <label>Брэнд өнгө<input name="color" type="color" value="${esc(t.color)}"></label>
+            <label>Брэнд өнгө<span class="color-field"><input name="color" type="color" value="${esc(t.color)}"><code id="colorHex">${esc(String(t.color).toUpperCase())}</code></span></label>
+            <label class="span2">Санал болгох брэнд <span class="muted xs">(ажил дуусгахад тос, антифриз зэргээс энэ брэндийг эхэнд санал болгоно)</span>
+              <input name="preferredBrand" list="prefBrands" value="${esc(t.preferredBrand || '')}" placeholder="Жишээ нь: Liqui Moly"></label>
+            <datalist id="prefBrands">${Array.from(new Set(t.items.map((x) => x.brand).filter((x) => x && x !== 'Задгай'))).map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
             <div class="actions span2"><button class="btn primary">Хадгалах</button></div>
           </form></section>
-        <section class="card"><h3>Тоног төхөөрөмжийн төрөл</h3>
-          <ul class="plain">${t.equipment.map((e) => {
-            const used = t.services.some((s) => s.requires.includes(e.id)) || t.branches.some((b) => b.slots.some((s) => s.equipment.includes(e.id)));
-            return `<li class="row-between"><span>${esc(e.name)}</span><button class="icon-btn" data-rmeq="${e.id}" ${used ? 'disabled title="Бокс эсвэл үйлчилгээнд ашиглагдаж байна"' : ''} aria-label="Хасах">✕</button></li>`;
-          }).join('')}</ul>
-          <form id="eqF" class="inline-form"><input name="name" placeholder="Жишээ нь: Шүүлтүүр цэвэрлэгч" required><button class="btn">Нэмэх</button></form>
-        </section>
       </div>
       <section class="card"><h3>Демо өгөгдөл</h3><p class="muted small">Бүх өгөгдөл энэ хөтчид (localStorage) хадгалагдана. Анхны жишээ байгууллага, салбар, ажилтан, захиалга, нөөцийг сэргээх бол дахин эхлүүлнэ үү.</p>
         <button class="btn danger-ghost" id="reset">Демо өгөгдлийг дахин эхлүүлэх</button></section>`;
-    $('#prF', el).addEventListener('submit', (e) => { e.preventDefault(); const d = formData(e.target); t.name = d.name; t.prefix = d.prefix.toUpperCase(); t.color = d.color; commit('Хадгалагдлаа'); });
-    $('#eqF', el).addEventListener('submit', (e) => { e.preventDefault(); const n = formData(e.target).name.trim(); t.equipment.push({ id: S.uid('eq'), name: n }); commit('Тоног төхөөрөмж нэмэгдлээ'); });
-    on(el, '[data-rmeq]', 'click', (e, x) => { t.equipment = t.equipment.filter((q) => q.id !== x.dataset.rmeq); commit('Хасагдлаа'); });
+    const colorIn = $('#prF', el).elements.color;
+    colorIn.addEventListener('input', () => { $('#colorHex', el).textContent = colorIn.value.toUpperCase(); });
+    $('#prF', el).addEventListener('submit', (e) => { e.preventDefault(); const d = formData(e.target); t.name = d.name; t.prefix = d.prefix.toUpperCase(); t.color = d.color; t.preferredBrand = (d.preferredBrand || '').trim(); commit('Хадгалагдлаа'); });
     $('#reset', el).addEventListener('click', () => { if (!confirm('Бүх демо өгөгдлийг дахин эхлүүлэх үү?')) return; S.reset(); Customer.reset(); location.hash = '#/admin'; App.render(); toast('Демо өгөгдөл сэргээгдлээ'); });
   }
 
-  window.Admin = { dashboard, schedule, bookings, staff, branches, branchDetail, services, inventory, settings, bookingModal, completeModal };
+  window.Admin = { walkInModal, dashboard, schedule, bookings, staff, branches, branchDetail, services, inventory, equipment, settings, bookingModal, completeModal };
 })();

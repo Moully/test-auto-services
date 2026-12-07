@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 360" width="300" height="360">
+<defs>
+  <linearGradient id="shine" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".12"/><stop offset=".25" stop-color="#fff" stop-opacity=".25"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".15"/></linearGradient>
+  <linearGradient id="metal" x1="0" x2="1"><stop offset="0" stop-color="#8d96a3"/><stop offset=".35" stop-color="#eef1f5"/><stop offset=".65" stop-color="#c3cad3"/><stop offset="1" stop-color="#7d8794"/></linearGradient>
+</defs>
+<rect width="300" height="360" fill="#ffffff"/>
+<ellipse cx="150" cy="342" rx="70" ry="9" fill="#000" opacity=".08"/>
+
+<rect x="128" y="14" width="44" height="30" rx="5" fill="#2b2f36"/>
+<rect x="132" y="40" width="36" height="16" fill="#b9c2cd"/>
+<path d="M132 56 L168 56 L168 72 Q206 84 214 118 L214 318 Q214 336 196 336 L104 336 Q86 336 86 318 L86 118 Q94 84 132 72 Z" fill="#f4f6f8" stroke="#9aa4b1" stroke-width="2"/>
+<path d="M132 56 L168 56 L168 72 Q206 84 214 118 L214 318 Q214 336 196 336 L104 336 Q86 336 86 318 L86 118 Q94 84 132 72 Z" fill="url(#shine)"/>
+
+<rect x="96" y="128" width="100" height="192" rx="8" fill="#2b2f36"/>
+<text x="146" y="178" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="22" fill="#fff">Mobil 1</text>
+<text x="146" y="228" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="14" fill="#fff">Synthetic</text>
+<text x="146" y="258" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="22" fill="#fff">0W-40</text>
+<rect x="124" y="282" width="44" height="24" rx="5" fill="#fff"/>
+<text x="146" y="300" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="14" fill="#2b2f36">450ml</text>
+</svg>

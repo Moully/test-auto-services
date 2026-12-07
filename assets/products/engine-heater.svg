@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 360" width="300" height="360">
+<defs>
+  <linearGradient id="shine" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".12"/><stop offset=".25" stop-color="#fff" stop-opacity=".25"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".15"/></linearGradient>
+  <linearGradient id="metal" x1="0" x2="1"><stop offset="0" stop-color="#8d96a3"/><stop offset=".35" stop-color="#eef1f5"/><stop offset=".65" stop-color="#c3cad3"/><stop offset="1" stop-color="#7d8794"/></linearGradient>
+</defs>
+<rect width="300" height="360" fill="#ffffff"/>
+<ellipse cx="150" cy="342" rx="100" ry="9" fill="#000" opacity=".08"/>
+
+<rect x="70" y="120" width="120" height="70" rx="12" fill="url(#metal)" stroke="#6b7480" stroke-width="2"/>
+<rect x="190" y="136" width="40" height="38" rx="6" fill="#3a3f47"/>
+<path d="M230 155 C 270 155, 260 240, 210 250 S 130 300, 100 290" fill="none" stroke="#1d2025" stroke-width="9" stroke-linecap="round"/>
+<rect x="66" y="274" width="44" height="32" rx="6" fill="#d9480f"/>
+<rect x="56" y="282" width="12" height="5" fill="#b9c2cd"/><rect x="56" y="293" width="12" height="5" fill="#b9c2cd"/>
+<path d="M90 120 V96 M115 120 V96 M140 120 V96 M165 120 V96" stroke="#f08c00" stroke-width="5" stroke-linecap="round"/>
+<text x="150" y="80" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="15" fill="#d9480f">ENGINE HEATER</text>
+</svg>

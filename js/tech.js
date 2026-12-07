@@ -24,8 +24,8 @@
     const sl = S.slotOf(b, k.slotId);
     const parts = S.consumption(t, k.serviceIds);
     return `<div class="card job ${k.status}">
-      <div class="row-between"><div class="job-time">${k.start}<span>–${k.end}</span></div><span>${Verify.badge(k)} ${pill(k.status)}</span></div>
-      <h3>${esc(svcNames(t, k.serviceIds))}</h3>
+      <div class="row-between"><div class="job-time">${k.start}<span>–${k.end}</span></div><span>${Verify.carBadge(k)} ${Verify.badge(k)} ${pill(k.status)}</span></div>
+      <h3>${esc(svcNames(t, k.serviceIds) || 'Үзлэг')}</h3>
       <div class="job-meta">
         <div><small class="muted">Бокс</small><b>${esc(sl ? sl.name : '—')}</b></div>
         <div><small class="muted">Машин</small><b>${esc(k.vehicle.plate)}</b><div class="xs">${esc(k.vehicle.model || vtName(k.vehicleType))}</div></div>
@@ -37,6 +37,7 @@
         ${!mine ? `<button class="btn primary" data-take="${k.id}">Энэ ажлыг авах</button>` : ''}
         ${mine && k.status === 'booked' ? (k.date === S.today() ? `<button class="btn primary" data-start="${k.id}">Ажил эхлүүлэх</button>` : `<span class="muted small">${k.date < S.today() ? 'Өнгөрсөн өдрийн ажил' : 'Тухайн өдөр эхлүүлнэ'}</span>`) : ''}
         ${mine && k.status === 'in_progress' ? `<button class="btn primary" data-done="${k.id}">Дуусгах</button>` : ''}
+        ${mine ? `<span class="grow"></span>${Verify.jobActions(k)}` : ''}
       </div>
     </div>`;
   }
@@ -61,7 +62,11 @@
       <div class="container narrow">
         <div class="tech-head card">
           <div class="row">${avatar(me.name)}<div><h2 class="m0">${esc(me.name)}</h2><div class="muted small">${esc(S.ROLES[me.role])} · ${esc(b ? b.name : '')}</div></div></div>
-          ${lockedId ? '' : '<a class="btn sm ghost" href="#/tech">Өөр механик</a>'}
+          <div class="row">
+            ${lockedId ? '' : '<a class="btn sm ghost" href="#/tech">Өөр механик</a>'}
+            <button class="btn sm" id="newJob">＋ Ажил бүртгэх</button>
+            <button class="btn sm" id="nightJob" title="Хаалтын өмнө машинаа үлдээсэн үйлчлүүлэгч">🌙 Машин үлдээсэн</button>
+          </div>
         </div>
         <div class="tech-date"><b>${fmtDate(date, true)}</b>${UI.dayWords(date).off !== 0 ? ` <span class="day-tag">${esc(UI.dayWords(date).name)}</span>` : ''}</div>
         ${UI.dayStrip(date, go, (d) => {
@@ -91,6 +96,14 @@
     });
     on(el, '[data-start]', 'click', (e, x) => { S.setStatus(t, x.dataset.start, 'in_progress'); S.save(); toast('Ажил эхэллээ'); App.render(); });
     on(el, '[data-done]', 'click', (e, x) => Admin.completeModal(x.dataset.done));
+    Verify.bindJobs(el);
+    // Механик өөрийн салбарт шинэ ажил бүртгэнэ (өөрийгөө механикаар сонгоно)
+    const reg = (overnight) => Admin.walkInModal(me.branchId, date < S.today() ? S.today() : date, {
+      lockBranch: true, techId: me.id, source: 'механик', overnight,
+      title: overnight ? '🌙 Машин үлдээсэн — өглөөний ажил бүртгэх' : '＋ Шинэ ажил бүртгэх',
+    });
+    $('#newJob', el).addEventListener('click', () => reg(false));
+    $('#nightJob', el).addEventListener('click', () => reg(true));
   }
 
   window.Tech = { render };

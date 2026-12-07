@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 360" width="300" height="360">
+<defs>
+  <linearGradient id="shine" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".12"/><stop offset=".25" stop-color="#fff" stop-opacity=".25"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".15"/></linearGradient>
+  <linearGradient id="metal" x1="0" x2="1"><stop offset="0" stop-color="#8d96a3"/><stop offset=".35" stop-color="#eef1f5"/><stop offset=".65" stop-color="#c3cad3"/><stop offset="1" stop-color="#7d8794"/></linearGradient>
+</defs>
+<rect width="300" height="360" fill="#ffffff"/>
+<ellipse cx="150" cy="342" rx="90" ry="9" fill="#000" opacity=".08"/>
+
+<rect x="78" y="70" width="144" height="250" rx="16" fill="#1f5fbf"/>
+<rect x="78" y="70" width="144" height="250" rx="16" fill="url(#shine)"/>
+<rect x="78" y="108" width="144" height="6" fill="#0a2f6a" opacity=".35"/><rect x="78" y="130" width="144" height="6" fill="#0a2f6a" opacity=".35"/><rect x="78" y="152" width="144" height="6" fill="#0a2f6a" opacity=".35"/><rect x="78" y="174" width="144" height="6" fill="#0a2f6a" opacity=".35"/><rect x="78" y="196" width="144" height="6" fill="#0a2f6a" opacity=".35"/><rect x="78" y="218" width="144" height="6" fill="#0a2f6a" opacity=".35"/><rect x="78" y="240" width="144" height="6" fill="#0a2f6a" opacity=".35"/><rect x="78" y="262" width="144" height="6" fill="#0a2f6a" opacity=".35"/><rect x="78" y="284" width="144" height="6" fill="#0a2f6a" opacity=".35"/>
+<rect x="94" y="160" width="112" height="70" rx="8" fill="#fff"/>
+<text x="150" y="192" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="22" fill="#1f5fbf">OIL</text>
+<text x="150" y="218" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16" fill="#1f5fbf">FILTER</text>
+<rect x="96" y="40" width="108" height="34" rx="6" fill="url(#metal)" stroke="#7d8794"/>
+<ellipse cx="150" cy="40" rx="54" ry="10" fill="#d9dee5" stroke="#7d8794"/>
+<circle cx="150" cy="40" r="14" fill="#6b7480"/>
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 360" width="300" height="360">
+<defs>
+  <linearGradient id="shine" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".12"/><stop offset=".25" stop-color="#fff" stop-opacity=".25"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".15"/></linearGradient>
+  <linearGradient id="metal" x1="0" x2="1"><stop offset="0" stop-color="#8d96a3"/><stop offset=".35" stop-color="#eef1f5"/><stop offset=".65" stop-color="#c3cad3"/><stop offset="1" stop-color="#7d8794"/></linearGradient>
+</defs>
+<rect width="300" height="360" fill="#ffffff"/>
+<ellipse cx="150" cy="342" rx="75" ry="9" fill="#000" opacity=".08"/>
+
+<rect x="124" y="30" width="52" height="34" rx="6" fill="#2b2f36"/>
+<path d="M120 64 L180 64 L180 84 Q216 96 216 130 L216 318 Q216 336 198 336 L102 336 Q84 336 84 318 L84 130 Q84 96 120 84 Z" fill="#f4f6f8" stroke="#9aa4b1" stroke-width="2"/>
+<path d="M88 170 L212 170 L212 318 Q212 332 198 332 L102 332 Q88 332 88 318 Z" fill="#e0b84a" opacity=".55"/>
+<path d="M120 64 L180 64 L180 84 Q216 96 216 130 L216 318 Q216 336 198 336 L102 336 Q84 336 84 318 L84 130 Q84 96 120 84 Z" fill="url(#shine)"/>
+<rect x="100" y="190" width="100" height="90" rx="8" fill="#fff"/>
+<text x="150" y="232" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="24" fill="#1d2330">DOT 4</text>
+<text x="150" y="258" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="13" fill="#5b6472">BRAKE FLUID</text>
+</svg>

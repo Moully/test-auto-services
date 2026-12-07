@@ -82,11 +82,11 @@
   }
 
   // Байгууллагын брэнд (лого нь assets/ хавтаст)
-  const BRAND = { id: 'liquimoly', name: 'Liqui Moly', prefix: 'LM', color: '#004f9f', logo: 'assets/liqui-moly.png' };
+  const BRAND = { id: 'liquimoly', name: 'Liqui Moly', prefix: 'LM', color: '#004f9f', logo: 'assets/liqui-moly.png', preferredBrand: 'Liqui Moly' };
 
   function seedMain() {
     const t = {
-      id: BRAND.id, name: BRAND.name, prefix: BRAND.prefix, currency: 'MNT', color: BRAND.color, logo: BRAND.logo,
+      id: BRAND.id, name: BRAND.name, prefix: BRAND.prefix, currency: 'MNT', color: BRAND.color, logo: BRAND.logo, preferredBrand: BRAND.preferredBrand,
       equipment: defaultEquipment(), items: [], services: [], branches: [], staff: [], bookings: [], movements: [], seq: 1040,
     };
     t.items = [
@@ -268,10 +268,56 @@
     [{ id: 'oil_lm_tt_5l', name: 'Liqui Moly Top Tec 4200 5W-30', brand: 'Liqui Moly', size: '5л', unit: 'ш', cost: 210000 }, [10, 4, 3], 3],
     [{ id: 'oil_lm_st_4l', name: 'Liqui Moly Special Tec AA 0W-20', brand: 'Liqui Moly', size: '4л', unit: 'ш', cost: 175000 }, [6, 2, 0], 2],
   ];
+  // Дэд ангилал = хооронд нь орлуулж болох бараа (ж: бүх моторын тос, бүх антифриз). Ажил дуусгахад үүгээр санал болгоно.
+  const SUBCAT_OF = {
+    oil: 'Моторын тос', ofilter: 'Тосны шүүлтүүр', afilter: 'Агаарын шүүлтүүр', cfilter: 'Салоны шүүлтүүр',
+    pads: 'Тоормосны колодк', bfluid: 'Тоормосны шингэн', coolant: 'Антифриз', refrig: 'Хөргөгч бодис',
+    wipers: 'Шил арчигч', valve: 'Дугуйн хавхлага', weights: 'Балансын тугалга', heater: 'Хөдөлгүүрийн халаагуур',
+  };
+  const SAMPLE_COOLANTS = [
+    [{ id: 'cool_lm_5l', name: 'Liqui Moly Coolant Ready Mix RAF 12+', brand: 'Liqui Moly', size: '5л', unit: 'ш', cost: 68000 }, [8, 4, 0], 2],
+    [{ id: 'cool_pr_4l', name: 'Prestone Antifreeze -40°C', brand: 'Prestone', size: '4л', unit: 'ш', cost: 52000 }, [6, 3, 0], 2],
+  ];
+  const groupOf = (it) => (it && (it.subcategory || it.category)) || 'Бусад';
+  // v3: Liqui Moly тосны зураг (assets/products дахь зурмал зураг — хүссэн үедээ жинхэнэ зургаар солино)
+  const PRODUCT_IMAGES = {
+    oil_lm_tt_1l: 'assets/products/lm-top-tec-4200-5w30-1l.svg',
+    oil_lm_tt_5l: 'assets/products/lm-top-tec-4200-5w30-5l.svg',
+    oil_lm_st_4l: 'assets/products/lm-special-tec-aa-0w20-4l.svg',
+    // v4: бусад бүх бараа (зурмал зураг; бусад брэндэд зөвхөн нэр, лого ашиглаагүй)
+    oil: 'assets/products/bulk-oil-5w30.svg',
+    ofilter: 'assets/products/oil-filter.svg',
+    afilter: 'assets/products/air-filter.svg',
+    cfilter: 'assets/products/cabin-filter.svg',
+    pads: 'assets/products/brake-pads.svg',
+    bfluid: 'assets/products/brake-fluid-dot4.svg',
+    coolant: 'assets/products/bulk-coolant.svg',
+    wipers: 'assets/products/wiper-blades.svg',
+    refrig: 'assets/products/refrigerant-r134a.svg',
+    valve: 'assets/products/tire-valve.svg',
+    weights: 'assets/products/balance-weights.svg',
+    heater: 'assets/products/engine-heater.svg',
+    oil_pz_4l: 'assets/products/pennzoil-platinum-5w30-4l.svg',
+    oil_m1_450: 'assets/products/mobil1-0w40-450ml.svg',
+    oil_m1_4l: 'assets/products/mobil1-0w40-4l.svg',
+    cool_lm_5l: 'assets/products/lm-coolant-raf12-5l.svg',
+    cool_pr_4l: 'assets/products/prestone-antifreeze-4l.svg',
+  };
+  /** Зураггүй бараанд зурмал зураг өгнө (хэрэглэгчийн оруулсан зургийг дарахгүй) */
+  function upgradeCatalog3(t) {
+    t.items.forEach((it) => { if (!it.image && PRODUCT_IMAGES[it.id]) it.image = PRODUCT_IMAGES[it.id]; });
+  }
+  /** v5: Liqui Moly байгууллагад өөрийн брэндийг санал болгох брэнд болгоно */
+  function upgradeCatalog5(t) {
+    if (t.preferredBrand === undefined && t.id === BRAND.id) t.preferredBrand = BRAND.preferredBrand;
+  }
   function ensureCatalog() {
     let changed = false;
     db.tenants.forEach((t) => {
-      if (t.catalogV >= 1) return;
+      if (t.catalogV >= 5) return;
+      if (t.catalogV === 4) { upgradeCatalog5(t); t.catalogV = 5; changed = true; return; }
+      if (t.catalogV === 2 || t.catalogV === 3) { upgradeCatalog3(t); upgradeCatalog5(t); t.catalogV = 5; changed = true; return; }
+      if (t.catalogV === 1) { upgradeCatalog2(t); upgradeCatalog3(t); upgradeCatalog5(t); t.catalogV = 5; changed = true; return; }
       t.items.forEach((it) => {
         if (!it.category) it.category = CATEGORY_OF[it.id] || 'Бусад';
         if (it.brand === undefined) it.brand = it.id === 'oil' ? 'Задгай' : '';
@@ -284,9 +330,28 @@
           t.branches.forEach((b, i) => { const st = ensureStock(b, item.id); st.qty = qty[i] || 0; st.reorder = qty[i] ? reorder : 0; });
         });
       }
-      t.catalogV = 1; changed = true;
+      upgradeCatalog2(t);
+      upgradeCatalog3(t);
+      upgradeCatalog5(t);
+      t.catalogV = 5; changed = true;
     });
     if (changed) save();
+  }
+  /** v2: дэд ангилал нэмэх, жишээ антифризүүд */
+  function upgradeCatalog2(t) {
+    t.items.forEach((it) => {
+      if (it.subcategory) return;
+      it.subcategory = SUBCAT_OF[it.id] || (it.category === 'Моторын тос' ? 'Моторын тос' : (it.category || 'Бусад'));
+    });
+    if (t.id === BRAND.id) {
+      SAMPLE_COOLANTS.forEach(([item, qty, reorder]) => {
+        if (t.items.some((x) => x.id === item.id)) return;
+        t.items.push(Object.assign({ category: 'Шингэн', subcategory: 'Антифриз' }, item));
+        t.branches.forEach((b, i) => { const st = ensureStock(b, item.id); st.qty = qty[i] || 0; st.reorder = qty[i] ? reorder : 0; });
+      });
+      const bulk = t.items.find((x) => x.id === 'coolant');
+      if (bulk && !bulk.brand) bulk.brand = 'Задгай';
+    }
   }
   /** Савлагааг эрэмбэлэхэд: "450мл" → 450, "4л" → 4000, "1кг" → 1000 */
   function sizeValue(sz) {
@@ -294,6 +359,42 @@
     if (!m) return 0;
     const n = parseFloat(m[1].replace(',', '.')) || 0;
     return /^(л|l|кг|kg)$/i.test(m[2] || '') ? n * 1000 : n;
+  }
+  /** Барааны хэмжээг суурь нэгжээр (мл / г): 4.5 л → 4500, Mobil 1 · 4л 2 ш → 8000. Хөрвүүлэх боломжгүй бол null */
+  function baseAmount(it, qty) {
+    const u = String(it.unit || '').toLowerCase();
+    if (u === 'л' || u === 'l' || u === 'кг' || u === 'kg') return qty * 1000;
+    if (u === 'мл' || u === 'ml' || u === 'г' || u === 'g') return qty;
+    const sz = sizeValue(it.size);
+    return sz ? qty * sz : null;
+  }
+  /**
+   * Ажил дуусгахад сэлбэгийн нэг мөрөнд ижил ангиллын аль барааг хэр хэмжээгээр ашиглахыг санал болгоно.
+   * Эрэмбэ: нөөц хүрэлцэх → илүүдэл бага (савласан бараанд) → үйлчилгээний үндсэн бараа → хямд.
+   */
+  function partOptions(t, b, itemId, qty) {
+    const base = item(t, itemId);
+    const cat = groupOf(base);
+    const need = base ? baseAmount(base, qty) : null;
+    const options = t.items.filter((x) => groupOf(x) === cat).map((x) => {
+      const onHand = (b.stock && b.stock[x.id] ? b.stock[x.id].qty : 0);
+      const per = baseAmount(x, 1);
+      let use = qty, waste = 0;
+      if (x.id !== itemId) {
+        if (need != null && per) { use = Math.ceil(round2(need / per) - 1e-9); if (String(x.unit).match(/^(л|l|кг|kg|мл|ml|г|g)$/i)) use = round2(need / per); waste = round2(use * per - need); }
+        else if (need != null || per) use = qty; // хөрвүүлэх боломжгүй бол ижил тоо
+      }
+      const enough = onHand >= use;
+      const cost = use * (x.cost || 0);
+      return { item: x, qty: use, onHand, enough, waste, cost, isDefault: x.id === itemId };
+    });
+    // Эрэмбэ: нөөц хүрэлцэх → байгууллагын санал болгох брэнд (ж: Liqui Moly) → илүүдэл бага → үндсэн бараа → хямд
+    const pref = String(t.preferredBrand || '').trim().toLowerCase();
+    options.forEach((o) => { o.preferred = !!pref && String(o.item.brand || '').trim().toLowerCase() === pref; });
+    const rank = (o) => [o.enough ? 0 : 1, o.preferred ? 0 : 1, o.waste, o.isDefault ? 0 : 1, o.cost];
+    const sorted = options.slice().sort((a, c) => { const x = rank(a), y = rank(c); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; });
+    const best = sorted.find((o) => o.enough);
+    return { category: cat, needLabel: base ? `${round2(qty)} ${base.unit}` : '', options: sorted, suggested: best ? best.item.id : null };
   }
   /** "Mobil 1 0W-40 · 4л" гэх мэт бүтэн нэр */
   const itemLabel = (it) => (it ? it.name + (it.size ? ' · ' + it.size : '') : '?');
@@ -303,7 +404,7 @@
     t.items.forEach((it) => { (map[it.category || 'Бусад'] = map[it.category || 'Бусад'] || []).push(it); });
     return Object.keys(map).sort((a, b) => a.localeCompare(b, 'mn')).map((category) => ({
       category,
-      items: map[category].sort((a, b) => (a.brand || '').localeCompare(b.brand || '') || a.name.localeCompare(b.name) || sizeValue(a.size) - sizeValue(b.size)),
+      items: map[category].sort((a, b) => groupOf(a).localeCompare(groupOf(b)) || (a.brand || '').localeCompare(b.brand || '') || a.name.localeCompare(b.name) || sizeValue(a.size) - sizeValue(b.size)),
     }));
   }
 
@@ -404,7 +505,10 @@
     if (changed) save();
     return changed;
   }
-  function save() { localStorage.setItem(KEY, JSON.stringify(db)); }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(db)); }
+    catch (e) { window.dispatchEvent(new CustomEvent('store-full')); } // зураг ихдэж хөтчийн санах ой дүүрвэл
+  }
   function reset() { db = seed(); ensureAccounts(); save(); }
   const tenant = () => db.tenants.find((t) => t.id === db.currentTenantId) || db.tenants[0];
 
@@ -593,6 +697,7 @@
       customer: data.customer, vehicle: data.vehicle, notes: data.notes || '', source: data.source || 'онлайн',
       price: totalPrice(t, data.serviceIds), status: 'booked', createdAt: new Date().toISOString(), consumed: [],
       verified: data.verified !== undefined ? data.verified : !SELF_SERVE.includes(data.source || 'онлайн'), history: [],
+      carOnSite: !!data.carOnSite, parentRef: data.parentRef || '',
     };
     t.bookings.push(bk);
     return bk;
@@ -645,9 +750,10 @@
     logHistory(k, by, 'verify', 'Цаг баталгаажсан');
   }
   /** Шинэ салбар/өдөр/цаг руу шилжүүлнэ. Бокс, механикийг дахин сонгоно. */
-  function rescheduleBooking(t, id, to, by) {
+  function rescheduleBooking(t, id, to, by, opts) {
     const k = t.bookings.find((x) => x.id === id);
     if (!k) throw new Error('Захиалга олдсонгүй');
+    if (opts && opts.onlyBranch && (to.branchId !== opts.onlyBranch || k.branchId !== opts.onlyBranch)) throw new Error('Механик зөвхөн өөрийн салбарын хуваарийг өөрчилнө');
     const b = branch(t, to.branchId);
     const start = toMin(to.start), end = start + totalDuration(t, k.serviceIds);
     if (!getHours(b, to.date)) throw new Error('Салбар тэр өдөр амарна');
@@ -662,6 +768,176 @@
     logHistory(k, by, 'reschedule', `${from} → ${b.name} ${to.date} ${to.start}`);
     return k;
   }
+  /** Салбар дараагийн ажиллах өдөр (fromDate-аас хойш), { date, open, close } */
+  function nextOpenDay(b, fromDate) {
+    for (let i = 1; i <= 14; i++) {
+      const d = addDays(fromDate, i);
+      const h = getHours(b, d);
+      if (h) return { date: d, open: h.open, close: h.close };
+    }
+    return null;
+  }
+  /** Тухайн өдрийн хамгийн эрт сул цаг (нээх цагаас эхлэн) — машин байранд байгаа тул "одоо + 30 мин" хязгаар хэрэглэхгүй */
+  function earliestSlot(t, b, date, serviceIds, vehicleType, ignoreId, after) {
+    const h = getHours(b, date);
+    if (!h) return null;
+    const dur = totalDuration(t, serviceIds);
+    let from = Math.max(toMin(h.open), after || 0);
+    if (date === today()) from = Math.max(from, Math.ceil(nowMin() / 15) * 15);
+    for (let m = from; m + dur <= toMin(h.close); m += 15) {
+      const free = freeSlots(t, b, date, m, m + dur, serviceIds, vehicleType, ignoreId);
+      if (free.length) return { start: toTime(m), slot: free[0] };
+    }
+    return null;
+  }
+  /**
+   * Ажлын үйлчилгээг өөрчлөх төлөвлөгөө (өгөгдөл өөрчлөхгүй).
+   * Одоогийн бокс нэмэлтийг хийж чадахгүй бол:
+   *   1) ажил эхлээгүй бөгөөд өөр бокс бүгдийг нэг дор хийж чадвал → бүх ажлыг тэр бокс руу шилжүүлнэ;
+   *   2) үгүй бол хийж чадахгүй үйлчилгээг тохирох бокст энэ ажлын дараа тусдаа ажил болгоно.
+   * Амжилттай: { ok, hereIds, moveTo, extra: [{ ids, slot, start, end }], newEnd, added, removed }
+   * Боломжгүй: { ok: false, reason, message }
+   */
+  function planServices(t, id, newIds) {
+    const k = t.bookings.find((x) => x.id === id);
+    if (!k) throw new Error('Захиалга олдсонгүй');
+    const all = Array.from(new Set(newIds));
+    const added = all.filter((x) => !k.serviceIds.includes(x));
+    const removed = k.serviceIds.filter((x) => !all.includes(x));
+    const names = (ids) => ids.map((x) => svc(t, x).name).join(', ');
+    if (!added.length && !removed.length) return { ok: false, reason: 'none', message: 'Өөрчлөлт алга' };
+    if (!all.length) return { ok: false, reason: 'empty', message: 'Дор хаяж нэг үйлчилгээ үлдээнэ үү. Бүгдийг нь болих бол захиалгыг цуцална уу' };
+    const b = branch(t, k.branchId);
+    const slot = slotOf(b, k.slotId);
+    const h = getHours(b, k.date);
+    const close = h ? toMin(h.close) : 24 * 60;
+    const start = toMin(k.start);
+    let hereIds = all, moveTo = null, extraIds = [];
+    if (!slot || !slotCan(slot, all, k.vehicleType)) {
+      // 1) бүх ажлыг өөр бокс руу (машин өргөгч дээр гараагүй үед л)
+      if (k.status === 'booked') {
+        const end = start + totalDuration(t, all);
+        const alt = end <= close ? freeSlots(t, b, k.date, start, end, all, k.vehicleType, k.id) : [];
+        if (alt.length) moveTo = alt[0];
+      }
+      // 2) энэ бокс хийж чадахгүйг тусдаа ажил болгоно
+      if (!moveTo) {
+        hereIds = all.filter((x) => k.serviceIds.includes(x) || (slot && slot.serviceIds.includes(x)));
+        extraIds = all.filter((x) => !hereIds.includes(x));
+        if (!hereIds.length) return { ok: false, reason: 'bay', message: `${slot ? slot.name : 'Энэ бокс'}-д хийх үйлчилгээ үлдэхгүй байна. Захиалгын цагийг өөрчилж өөр бокс руу шилжүүлнэ үү` };
+      }
+    }
+    const newEnd = start + totalDuration(t, hereIds);
+    if (newEnd > toMin(k.end)) {
+      if (newEnd > close) return { ok: false, reason: 'closing', message: `Салбар ${h.close}-д хаагдана — ажил ${toTime(newEnd)} хүртэл үргэлжлэх тул өнөөдөр амжихгүй` };
+      const target = moveTo || slot;
+      const clash = !moveTo && t.bookings.find((x) => x.slotId === target.id && x.id !== k.id && x.date === k.date && x.status !== 'cancelled' && toMin(x.start) < newEnd && toMin(x.end) > start);
+      if (clash) return { ok: false, reason: 'conflict', message: `${target.name}-д ${clash.start} цагт ${clash.vehicle.plate} дугаартай машин захиалгатай байна` };
+    }
+    // тусдаа ажлууд: энэ ажил дууссаны дараа дараалан, өөр бокст
+    const extra = [];
+    let after = newEnd;
+    for (const g of splitByBay(b, extraIds, k.vehicleType)) {
+      if (!b.slots.some((s) => slotCan(s, g, k.vehicleType))) return { ok: false, reason: 'nobay', message: `${b.name}-д ${names(g)} хийх бокс алга` };
+      const at = earliestSlot(t, b, k.date, g, k.vehicleType, null, after);
+      if (!at) return { ok: false, reason: 'full', message: `${names(g)}-г өнөөдөр хийх сул бокс алга (салбар ${h ? h.close : ''}-д хаагдана)` };
+      const end = toMin(at.start) + totalDuration(t, g);
+      extra.push({ ids: g, slot: at.slot, start: at.start, end: toTime(end) });
+      after = end;
+    }
+    return { ok: true, hereIds, moveTo, extra, newEnd: toTime(newEnd), added, removed };
+  }
+
+  /** planServices-ийн дагуу өөрчлөлтийг хадгална. { ok, booking, added, removed, moved, extra: [шинэ захиалгууд] } */
+  function setServices(t, id, newIds, by) {
+    const plan = planServices(t, id, newIds);
+    if (!plan.ok) return plan;
+    const k = t.bookings.find((x) => x.id === id);
+    const b = branch(t, k.branchId);
+    const names = (ids) => ids.map((x) => svc(t, x).name).join(', ');
+    const oldEnd = k.end, oldSlot = slotOf(b, k.slotId);
+    k.serviceIds = plan.hereIds;
+    k.end = plan.newEnd;
+    k.price = totalPrice(t, plan.hereIds);
+    if (plan.moveTo) {
+      k.slotId = plan.moveTo.id;
+      if (k.technicianId && !qualifiedTechs(t, b.id, k.serviceIds, k.date).some((x) => x.id === k.technicianId)) {
+        const ft = freeTechs(t, b.id, k.date, toMin(k.start), toMin(k.end), k.serviceIds, k.id);
+        k.technicianId = ft.length ? ft[0].id : null;
+      }
+      logHistory(k, by, 'move_bay', `${oldSlot ? oldSlot.name : ''} → ${plan.moveTo.name} (бүх үйлчилгээг нэг дор хийхийн тулд)`);
+    }
+    const hereAdded = plan.added.filter((x) => plan.hereIds.includes(x));
+    if (hereAdded.length) logHistory(k, by, 'add_service', 'Нэмсэн: ' + names(hereAdded));
+    if (plan.removed.length) logHistory(k, by, 'remove_service', 'Хассан: ' + names(plan.removed));
+    if (oldEnd !== k.end) logHistory(k, by, 'time', `Дуусах цаг ${oldEnd} → ${k.end}`);
+    const made = plan.extra.map((x) => {
+      const st = toMin(x.start), en = toMin(x.end);
+      const keepTech = k.technicianId && qualifiedTechs(t, b.id, x.ids, k.date).some((q) => q.id === k.technicianId) && !techBusy(t, k.technicianId, k.date, st, en);
+      const nb = createBooking(t, {
+        branchId: b.id, slotId: x.slot.id, serviceIds: x.ids, date: k.date, start: x.start, vehicleType: k.vehicleType,
+        technicianId: keepTech ? k.technicianId : undefined,
+        customer: Object.assign({}, k.customer), vehicle: Object.assign({}, k.vehicle), source: 'ажилтан',
+        verified: true, parentRef: k.ref, notes: `${k.ref}-ийн нэмэлт ажил (${oldSlot ? oldSlot.name : ''}-д хийх боломжгүй)`,
+      }, { skipStockCheck: true });
+      logHistory(nb, by, 'created', `${k.ref}-ийн нэмэлт ажил`);
+      logHistory(k, by, 'add_service', `Нэмсэн: ${names(x.ids)} → ${nb.ref} (${x.slot.name}, ${x.start})`);
+      return nb;
+    });
+    return { ok: true, booking: k, added: plan.added, removed: plan.removed, moved: plan.moveTo, extra: made };
+  }
+  /** Нэмэлт үйлчилгээ (хуучин дуудлагад зориулсан товч хэлбэр) */
+  function addServices(t, id, extraIds, by) {
+    const k = t.bookings.find((x) => x.id === id);
+    if (!k) throw new Error('Захиалга олдсонгүй');
+    return setServices(t, id, k.serviceIds.concat(extraIds), by);
+  }
+  /** Үйлчилгээг нэг бокст хийж болох бүлгүүдэд хуваана (ж: тос солих + развал → 2 өөр бокс) */
+  function splitByBay(b, serviceIds, vehicleType) {
+    const groups = [];
+    serviceIds.forEach((id) => {
+      const g = groups.find((x) => b.slots.some((s) => slotCan(s, x.concat(id), vehicleType)));
+      if (g) g.push(id); else groups.push([id]);
+    });
+    return groups;
+  }
+  /**
+   * Машиныг үлдээсэн: үйлчилгээг дараагийн ажлын өдрийн өглөө бүртгэнэ.
+   * Нэг бокст бүгдийг хийх боломжгүй бол бокс бүрээр хувааж дараалан бүртгэнэ. Шинэ захиалгуудын жагсаалт буцаана.
+   */
+  function carryOver(t, id, serviceIds, by) {
+    const k = t.bookings.find((x) => x.id === id);
+    const b = branch(t, k.branchId);
+    const day = nextOpenDay(b, k.date);
+    if (!day) throw new Error('Ойрын 14 хоногт салбар ажиллах өдөр алга');
+    const groups = splitByBay(b, serviceIds, k.vehicleType);
+    const bad = groups.find((g) => !b.slots.some((s) => slotCan(s, g, k.vehicleType)));
+    if (bad) throw new Error(`${b.name}-д ${bad.map((x) => svc(t, x).name).join(', ')} хийх бокс алга`);
+    // эхлээд бүгдэд цаг олдох эсэхийг шалгана (хагас бүртгэл үлдээхгүй)
+    let after = 0;
+    const plan = groups.map((g) => {
+      const at = earliestSlot(t, b, day.date, g, k.vehicleType, null, after);
+      if (!at) throw new Error(`${fmtDay(day.date)}-нд ${g.map((x) => svc(t, x).name).join(', ')}-д сул бокс алга`);
+      after = toMin(at.start) + totalDuration(t, g);
+      return { g, at };
+    });
+    // бүлэг бүр өмнөхийнхөө дараа эхэлдэг тул нэг машин зэрэг хоёр бокст байхгүй
+    return plan.map(({ g, at }) => {
+      const st = toMin(at.start), en = st + totalDuration(t, g);
+      const keepTech = k.technicianId && qualifiedTechs(t, b.id, g, day.date).some((x) => x.id === k.technicianId) && !techBusy(t, k.technicianId, day.date, st, en);
+      const nb = createBooking(t, {
+        branchId: b.id, slotId: at.slot.id, serviceIds: g, date: day.date, start: at.start, vehicleType: k.vehicleType,
+        technicianId: keepTech ? k.technicianId : undefined,
+        customer: Object.assign({}, k.customer), vehicle: Object.assign({}, k.vehicle), source: 'ажилтан',
+        verified: true, carOnSite: true, parentRef: k.ref, notes: `Машин байранд үлдсэн (${k.ref}-ийн үргэлжлэл)`,
+      }, { skipStockCheck: true });
+      logHistory(nb, by, 'carry_over', `${k.ref}-ээс шилжсэн`);
+      logHistory(k, by, 'carry_over', `${nb.ref} — ${day.date} ${nb.start}-д үргэлжилнэ`);
+      return nb;
+    });
+  }
+  const fmtDay = (d) => { const x = parseDate(d); return `${x.getMonth() + 1}/${x.getDate()}`; };
+
   function cancelBooking(t, id, reason, by) {
     const k = t.bookings.find((x) => x.id === id);
     if (!k) return;
@@ -678,8 +954,9 @@
     missingEquipment, slotCan, bayNamesFor, branchServiceIds, branchFit,
     getHours, closureNote, totalDuration, totalPrice, freeSlots, availability, overlaps,
     worksOn, qualifiedTechs, techBusy, freeTechs, techJobs, assignTech,
-    itemLabel, itemGroups,
+    itemLabel, itemGroups, groupOf, partOptions, baseAmount,
     consumption, reserved, stockRow, shortages, ensureStock, moveStock, transferStock,
-    createBooking, completeBooking, setStatus, verifyBooking, rescheduleBooking, cancelBooking, logHistory, sweep, OVERRUN,
+    createBooking, completeBooking, setStatus, verifyBooking, rescheduleBooking, cancelBooking, logHistory,
+    nextOpenDay, earliestSlot, planServices, setServices, addServices, carryOver, sweep, OVERRUN,
   };
 })();

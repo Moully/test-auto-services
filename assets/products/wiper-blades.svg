@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 360" width="300" height="360">
+<defs>
+  <linearGradient id="shine" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".12"/><stop offset=".25" stop-color="#fff" stop-opacity=".25"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".15"/></linearGradient>
+  <linearGradient id="metal" x1="0" x2="1"><stop offset="0" stop-color="#8d96a3"/><stop offset=".35" stop-color="#eef1f5"/><stop offset=".65" stop-color="#c3cad3"/><stop offset="1" stop-color="#7d8794"/></linearGradient>
+</defs>
+<rect width="300" height="360" fill="#ffffff"/>
+<ellipse cx="150" cy="342" rx="115" ry="9" fill="#000" opacity=".08"/>
+<g transform="translate(30 130) rotate(-8)">
+<rect x="0" y="0" width="240" height="14" rx="7" fill="#2b2f36"/>
+<rect x="6" y="14" width="228" height="6" rx="3" fill="#121418"/>
+<rect x="100" y="-14" width="40" height="18" rx="4" fill="#4a505a"/>
+<rect x="20" y="2" width="200" height="4" rx="2" fill="#5d6470" opacity=".6"/></g><g transform="translate(30 210) rotate(-8)">
+<rect x="0" y="0" width="240" height="14" rx="7" fill="#2b2f36"/>
+<rect x="6" y="14" width="228" height="6" rx="3" fill="#121418"/>
+<rect x="100" y="-14" width="40" height="18" rx="4" fill="#4a505a"/>
+<rect x="20" y="2" width="200" height="4" rx="2" fill="#5d6470" opacity=".6"/></g>
+<text x="150" y="320" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="16" fill="#2b2f36">WIPER BLADES</text>
+</svg>

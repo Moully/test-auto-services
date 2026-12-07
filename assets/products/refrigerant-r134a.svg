@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 360" width="300" height="360">
+<defs>
+  <linearGradient id="shine" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".12"/><stop offset=".25" stop-color="#fff" stop-opacity=".25"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".15"/></linearGradient>
+  <linearGradient id="metal" x1="0" x2="1"><stop offset="0" stop-color="#8d96a3"/><stop offset=".35" stop-color="#eef1f5"/><stop offset=".65" stop-color="#c3cad3"/><stop offset="1" stop-color="#7d8794"/></linearGradient>
+</defs>
+<rect width="300" height="360" fill="#ffffff"/>
+<ellipse cx="150" cy="342" rx="70" ry="9" fill="#000" opacity=".08"/>
+
+<rect x="92" y="90" width="116" height="236" rx="40" fill="#4fa3e3"/>
+<rect x="92" y="90" width="116" height="236" rx="40" fill="url(#shine)"/>
+<rect x="128" y="50" width="44" height="44" rx="6" fill="url(#metal)" stroke="#7d8794"/>
+<rect x="116" y="38" width="68" height="16" rx="6" fill="#3a3f47"/>
+<circle cx="200" cy="64" r="12" fill="#3a3f47"/><rect x="170" y="60" width="22" height="8" fill="#3a3f47"/>
+<rect x="106" y="170" width="88" height="80" rx="8" fill="#fff"/>
+<text x="150" y="205" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="24" fill="#1d6fb0">R134a</text>
+<text x="150" y="232" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="13" fill="#1d6fb0">A/C GAS</text>
+</svg>

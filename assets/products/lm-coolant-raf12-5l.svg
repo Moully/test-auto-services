@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 360" width="300" height="360">
+<defs>
+  <linearGradient id="shine" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".12"/><stop offset=".25" stop-color="#fff" stop-opacity=".25"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".15"/></linearGradient>
+  <linearGradient id="metal" x1="0" x2="1"><stop offset="0" stop-color="#8d96a3"/><stop offset=".35" stop-color="#eef1f5"/><stop offset=".65" stop-color="#c3cad3"/><stop offset="1" stop-color="#7d8794"/></linearGradient>
+</defs>
+<rect width="300" height="360" fill="#ffffff"/>
+<ellipse cx="150" cy="342" rx="110" ry="9" fill="#000" opacity=".08"/>
+
+<rect x="58" y="22" width="56" height="30" rx="6" fill="#c2185b"/>
+<rect x="64" y="46" width="44" height="16" rx="3" fill="#b9c2cd"/>
+<path d="M40 70 Q40 58 54 58 L176 58 L200 30 Q206 24 214 24 L246 24 Q262 24 262 40 L262 320 Q262 336 246 336 L56 336 Q40 336 40 320 Z" fill="#ffffff" stroke="#9aa4b1" stroke-width="2"/>
+<path d="M40 70 Q40 58 54 58 L176 58 L200 30 Q206 24 214 24 L246 24 Q262 24 262 40 L262 320 Q262 336 246 336 L56 336 Q40 336 40 320 Z" fill="url(#shine)"/>
+<path d="M200 58 L214 42 L244 42 L244 96 L200 96 Z" fill="#ffffff" stroke="#9aa4b1" stroke-width="2"/>
+<rect x="56" y="108" width="190" height="212" rx="10" fill="#c2185b"/>
+<rect x="86" y="122" width="130" height="41.6" rx="6" fill="#0b4ea2"/>
+<rect x="86" y="163.6" width="130" height="41.6" rx="6" fill="#e2231a"/>
+<rect x="86" y="157.6" width="130" height="12" fill="#e2231a"/>
+<text x="151.0" y="154.6" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="32.5" fill="#fff">LIQUI</text>
+<text x="151.0" y="196.2" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="32.5" fill="#fff">MOLY</text>
+<text x="151" y="232" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="21" fill="#fff">Coolant RAF 12+</text>
+<text x="151" y="268" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="32" fill="#fff">Ready Mix</text>
+<rect x="196" y="286" width="42" height="24" rx="5" fill="#fff"/>
+<text x="217" y="304" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="15" fill="#c2185b">5 L</text>
+</svg>

@@ -56,9 +56,10 @@
   }
 
   // ---------- Бүх салбарын сул цагаас сонгох (захиалга, QR маягт хоёуланд) ----------
-  /** st: { serviceIds, vehicleType, date, branchId, time } — сонголтыг шууд энд хадгална */
+  /** st: { serviceIds, vehicleType, date, branchId, time, onlyBranch? } — сонголтыг шууд энд хадгална.
+   *  onlyBranch өгвөл зөвхөн тэр салбарын цагийг харуулна (механик өөр салбар руу шилжүүлэхгүй). */
   function branchRows(t, st) {
-    return t.branches.map((b) => {
+    return t.branches.filter((b) => !st.onlyBranch || b.id === st.onlyBranch).map((b) => {
       const fit = S.branchFit(t, b, st.serviceIds, st.vehicleType);
       const short = fit.ok ? S.shortages(t, b, st.serviceIds) : [];
       const reasons = fit.reasons.concat(short.map((x) => S.item(t, x.itemId).name + ' одоогоор дууссан байна'));

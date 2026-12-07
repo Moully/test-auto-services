@@ -10,9 +10,13 @@
   const S = Store;
   const PLATFORM = 'АвтоЦаг';
 
+  // Хажуугийн цэс: өдөр тутмын ажил + тохиргооны дэд цэс (тохируулах дарааллаар)
   const NAV = [
-    ['', 'Хяналтын самбар', '▦'], ['schedule', 'Хуваарь', '◷'], ['bookings', 'Захиалгууд', '☰'], ['staff', 'Ажилтан', '☺'], ['branches', 'Салбар, бокс', '⌂'],
-    ['services', 'Үйлчилгээ', '✦'], ['inventory', 'Агуулах', '▤'], ['settings', 'Тохиргоо', '⚙'],
+    { items: [['', 'Хяналтын самбар', '▦'], ['schedule', 'Хуваарь', '◷'], ['bookings', 'Захиалгууд', '☰']] },
+    { title: 'Тохиргоо', items: [
+      ['equipment', 'Тоног төхөөрөмж', '🛠'], ['branches', 'Салбар, бокс', '⌂'], ['services', 'Үйлчилгээ', '✦'],
+      ['staff', 'Ажилтан', '☺'], ['inventory', 'Агуулах', '▤'], ['settings', 'Байгууллага', '⚙'],
+    ] },
   ];
 
   function parse() {
@@ -27,10 +31,10 @@
     ? `<img class="logo logo-img" src="${esc(t.logo)}" alt="${esc(t.name)}">`
     : `<span class="logo" style="background:${esc(t.color)}">${esc(t.name[0])}</span>`);
 
-  function platformHeader(sess, onLogin, onHome) {
+  function platformHeader(sess, onLogin, onHome, onGuide) {
     return `<header class="topbar">
       <a class="brand" href="#/"><span class="logo platform">А</span>${PLATFORM}</a>
-      <nav class="topnav"><a href="#/" class="${onLogin ? '' : 'active'}">Нүүр</a></nav>
+      <nav class="topnav"><a href="#/" class="${onHome ? 'active' : ''}">Нүүр</a><a href="#/guide" class="${onGuide ? 'active' : ''}">📖 Заавар</a></nav>
       ${onLogin || (onHome && !sess) ? '' : sess ? `<a class="btn sm" href="${sess.role === 'worker' ? '#/tech' : '#/admin'}">${avatar(sess.user.name)} ${esc(sess.user.name)} — ${sess.role === 'worker' ? 'миний ажил' : 'удирдлага'}</a>` : '<a class="btn primary sm" href="#/login">Нэвтрэх</a>'}
     </header>`;
   }
@@ -49,9 +53,10 @@
     return `<header class="topbar">
       <a class="brand" href="${sess.role === 'worker' ? '#/tech' : '#/admin'}">${logo(t)}${esc(t.name)}</a>
       <nav class="topnav">
-        ${sess.role === 'worker' ? '<a href="#/tech" class="active">Миний ажил</a>' : `
+        ${sess.role === 'worker' ? `<a href="#/tech" class="${area === 'tech' ? 'active' : ''}">Миний ажил</a><a href="#/guide?role=worker" class="${area === 'guide' ? 'active' : ''}">📖 Заавар</a>` : `
         <a href="#/admin" class="${area === 'admin' ? 'active' : ''}">Удирдлага</a>
-        <a href="#/tech" class="${area === 'tech' ? 'active' : ''}">Механик</a>`}
+        <a href="#/tech" class="${area === 'tech' ? 'active' : ''}">Механик</a>
+        <a href="#/guide?role=owner" class="${area === 'guide' ? 'active' : ''}">📖 Заавар</a>`}
       </nav>
       <div class="user-box">${avatar(sess.user.name)}<div><b>${esc(sess.user.name)}</b><div class="muted xs">${sess.role === 'worker' ? 'Механик · ' + esc((S.branch(t, sess.staff.branchId) || {}).name || '') : 'Эзэмшигч'}</div></div>
         <a class="btn sm ghost" href="#/logout">Гарах</a></div>
@@ -83,6 +88,7 @@
                   <span class="btn primary sm">Захиалах →</span>
                 </a>`).join('')}
             </div>
+            <a class="guide-link" href="#/guide?role=customer">📖 Хэрхэн захиалах вэ? — алхам алхмаар</a>
             <p class="muted xs">Өдөр, цагаа өөрөө сонгомоор бол: ${tenants.map((t) => `<a href="#/s/${t.id}/book">${esc(t.name)}</a>`).join(' · ')}</p>
           </div>
         </section>
@@ -91,6 +97,7 @@
             <span class="eyebrow light">🏢 Засварын газар</span>
             <h2>Ажилтны нэвтрэлт</h2>
             <p class="lead light">Засварын газраа сонгоод эзэмшигч эсвэл механикаар нэвтэрнэ үү.</p>
+            <div class="guide-links"><a class="guide-link light" href="#/guide?role=owner">📖 Эзэмшигчийн заавар</a><a class="guide-link light" href="#/guide?role=worker">📖 Механикийн заавар</a></div>
             <div class="biz-grid">
               ${tenants.map((t, i) => {
                 const mine = sess && sess.tenant.id === t.id;
@@ -165,6 +172,7 @@
           <div class="reason" id="loginErr" hidden></div>
           <button class="btn primary">Нэвтрэх</button>
           <a class="small center" href="#/">← Нүүр хуудас руу буцах</a>
+          <a class="small center" href="#/guide?role=${as}">📖 ${as === 'worker' ? 'Механикийн' : 'Эзэмшигчийн'} заавар</a>
         </form>
         <div class="card login-card demo-accounts">
           <h4>Демо бүртгэлүүд</h4>
@@ -212,6 +220,9 @@
       if (area === 'admin' && sess.role === 'worker') { toast('Удирдлагын хэсэгт зөвхөн эзэмшигч нэвтэрнэ', 'error'); location.hash = '#/tech'; return; }
       t = sess.tenant;
       S.useTenant(t.id);
+    } else if (area === 'guide' && sess) {
+      t = sess.tenant;
+      S.useTenant(t.id);
     } else if (area === 's') {
       t = S.tenantById(parts[1]);
       if (!t) { location.hash = '#/'; return; }
@@ -225,7 +236,7 @@
       const page = parts[1] || '';
       root.innerHTML = staffHeader(sess, 'admin') + `
         <div class="admin">
-          <aside class="sidebar">${NAV.map(([k, l, i]) => `<a href="#/admin${k ? '/' + k : ''}" class="${page === k ? 'active' : ''}"><span class="ico">${i}</span>${l}${k === 'bookings' && pendingCount(t) ? `<span class="count">${pendingCount(t)}</span>` : ''}</a>`).join('')}</aside>
+          <aside class="sidebar">${NAV.map((grp) => `${grp.title ? `<div class="side-group">${grp.title}</div>` : ''}${grp.items.map(([k, l, i]) => `<a href="#/admin${k ? '/' + k : ''}" class="${page === k ? 'active' : ''} ${grp.title ? 'sub' : ''}"><span class="ico">${i}</span>${l}${k === 'bookings' && pendingCount(t) ? `<span class="count">${pendingCount(t)}</span>` : ''}</a>`).join('')}`).join('')}</aside>
           <main id="page" class="admin-main"></main>
         </div>`;
       const el = $('#page');
@@ -237,8 +248,12 @@
       else if (page === 'branches') Admin.branches(el, params);
       else if (page === 'services') Admin.services(el, params);
       else if (page === 'inventory') Admin.inventory(el, params);
+      else if (page === 'equipment') Admin.equipment(el, params);
       else if (page === 'settings') Admin.settings(el, params);
       else el.innerHTML = '<p>Хуудас олдсонгүй</p>';
+    } else if (area === 'guide') {
+      root.innerHTML = (sess ? staffHeader(sess, 'guide') : platformHeader(sess, false, false, true)) + '<main id="page"></main>';
+      Guide.render($('#page'), params);
     } else if (area === 'tech') {
       root.innerHTML = staffHeader(sess, 'tech') + '<main id="page"></main>';
       Tech.render($('#page'), params, sess.role === 'worker' ? sess.staff.id : null);
@@ -258,6 +273,7 @@
   }
 
   window.App = { render, pub };
+  window.addEventListener('store-full', () => toast('Хөтчийн санах ой дүүрсэн тул хадгалж чадсангүй. Зарим барааны зургийг хасна уу.', 'error'));
   S.load();
   window.addEventListener('hashchange', () => { UI.closeModal(); render(); window.scrollTo(0, 0); });
   render();

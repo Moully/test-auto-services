@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 360" width="300" height="360">
+<defs>
+  <linearGradient id="shine" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".12"/><stop offset=".25" stop-color="#fff" stop-opacity=".25"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".15"/></linearGradient>
+  <linearGradient id="metal" x1="0" x2="1"><stop offset="0" stop-color="#8d96a3"/><stop offset=".35" stop-color="#eef1f5"/><stop offset=".65" stop-color="#c3cad3"/><stop offset="1" stop-color="#7d8794"/></linearGradient>
+</defs>
+<rect width="300" height="360" fill="#ffffff"/>
+<ellipse cx="150" cy="342" rx="60" ry="9" fill="#000" opacity=".08"/>
+
+<g transform="translate(150 190) rotate(18)">
+<path d="M-40 70 Q-46 20 -26 -10 L26 -10 Q46 20 40 70 Q0 90 -40 70 Z" fill="#1d2025"/>
+<path d="M-26 -10 L-18 -90 L18 -90 L26 -10 Z" fill="#2b2f36"/>
+<rect x="-14" y="-140" width="28" height="56" rx="4" fill="url(#metal)" stroke="#7d8794"/>
+<path d="M-14 -128 H14 M-14 -118 H14 M-14 -108 H14 M-14 -98 H14" stroke="#7d8794" stroke-width="2"/>
+<rect x="-18" y="-164" width="36" height="28" rx="6" fill="#3a3f47"/>
+</g>
+<text x="150" y="326" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="16" fill="#2b2f36">TIRE VALVE</text>
+</svg>

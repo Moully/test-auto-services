@@ -109,7 +109,52 @@
     });
     return o;
   }
+  /** Зургийг max px хүртэл багасгаж JPEG data URL болгоно (хөтчийн санах ойд хэмнэлттэй хадгалах) */
+  function readImage(file, max) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        const g = c.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); // ил тод PNG-г цагаан дэвсгэртэй болгоно
+        g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image')); };
+      img.src = url;
+    });
+  }
   const arr = (v) => (v === undefined ? [] : [].concat(v));
 
-  window.UI = { dayWords, dayStrip, bindDayStrip, esc, money, qty, dur, fmtDate, weekdayShort, fmtDateTime, pill, chip, avatar, $, $$, on, modal, closeModal, toast, formData, arr };
+  /**
+   * Утсан дээр хүснэгтийн мөр бүрийг карт болгож харуулахын тулд нүд бүрт баганын гарчгийг data-label болгон өгнө.
+   * (CSS @media дотор td::before { content: attr(data-label) } ашиглана.) Хуудас, модалд шинээр нэмэгдсэн хүснэгтэд автоматаар ажиллана.
+   */
+  function labelTable(tbl) {
+    if (tbl.classList.contains('matrix')) return;
+    const heads = Array.from(tbl.querySelectorAll('thead th')).map((th) => th.textContent.trim());
+    if (!heads.length) return;
+    tbl.classList.add('stackable');
+    tbl.querySelectorAll('tbody tr').forEach((tr) => {
+      let col = 0;
+      Array.from(tr.children).forEach((td) => {
+        if (!td.hasAttribute('data-label') && heads[col]) td.setAttribute('data-label', heads[col]);
+        if (!heads[col]) td.classList.add('no-label');
+        col += Number(td.getAttribute('colspan') || 1);
+      });
+    });
+  }
+  function labelTables(root) {
+    if (root.matches && root.matches('table.table')) labelTable(root);
+    if (root.querySelectorAll) root.querySelectorAll('table.table').forEach(labelTable);
+  }
+  const tableObserver = new MutationObserver((muts) => muts.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) labelTables(n); })));
+  const startTables = () => { labelTables(document.body); tableObserver.observe(document.body, { childList: true, subtree: true }); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startTables); else startTables();
+
+  window.UI = { readImage, dayWords, dayStrip, bindDayStrip, esc, money, qty, dur, fmtDate, weekdayShort, fmtDateTime, pill, chip, avatar, $, $$, on, modal, closeModal, toast, formData, arr };
 })();
