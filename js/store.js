@@ -188,8 +188,10 @@
   const CARS = ['Toyota Prius 30', 'Toyota Land Cruiser 200', 'Lexus LX570', 'Hyundai Porter', 'Toyota Harrier', 'Nissan X-Trail', 'Hyundai Sonata', 'Toyota Alphard'];
   const PLATE_LETTERS = ['УБА', 'УБВ', 'УНК', 'УАМ', 'УБЕ', 'УКЕ', 'УЕР'];
 
-  function seedBookings(t) {
-    let n = 0;
+  function seedBookings(t, opts) {
+    opts = opts || {};
+    let n = opts.offset || 0;
+    const made = [];
     const plan = [
       // өдөр, салбар, цаг, үйлчилгээ, төрөл, механикгүй үлдээх эсэх
       [-3, 0, '09:00', ['svc_oil'], 'car'], [-3, 0, '10:00', ['svc_brakes'], 'suv'], [-3, 1, '11:00', ['svc_oil', 'svc_filters'], 'car'],
@@ -222,6 +224,7 @@
         vehicle: { plate: String(1000 + ((n * 739) % 9000)) + ' ' + PLATE_LETTERS[n % PLATE_LETTERS.length], model: CARS[(n * 3) % CARS.length] },
         source: n % 3 ? 'онлайн' : 'утсаар', technicianId: noTech && off >= 0 ? null : undefined,
       }, { skipStockCheck: true });
+      made.push(bk);
       if (off < 0 || (off === 0 && start + dur < now - 30)) {
         bk.verified = true;
         completeBooking(t, bk.id, consumption(t, svcs));
@@ -229,12 +232,35 @@
         bk.status = 'in_progress'; bk.verified = true;
       }
     });
-    t.branches.forEach((b) => {
+    if (opts.restock !== false) t.branches.forEach((b) => {
       b.stock && Object.keys(b.stock).slice(0, 2).forEach((itemId) => {
         t.movements.unshift({ id: uid('mv'), at: new Date(parseDate(addDays(today(), -5)).getTime() + 10 * 3600e3).toISOString(), branchId: b.id, itemId, delta: 10, type: 'receive', ref: 'PO-' + (2200 + t.movements.length), note: 'Нийлүүлэгчээс орлого' });
       });
     });
+    return made;
   }
+
+  // ---------- туршилтын (демо) өгөгдөл ----------
+  /** Хэрэглэгчийн тохиргоо хэвээр, өнөөдрөөс эхлэн (өмнөх 3 өдөр + ирэх өдрүүд) жишээ захиалга, QR хүсэлт нэмнэ. */
+  function addDemoActivity(t) {
+    const made = seedBookings(t, { restock: false, offset: t.bookings.length });
+    const phones = ['8800-12' + pad(Math.floor(Math.random() * 90) + 10), '9500-34' + pad(Math.floor(Math.random() * 90) + 10)];
+    const reqs = [
+      createRequest(t, { phone: phones[0], bodyType: 'suv', serviceIds: [] }),
+      createRequest(t, { phone: phones[1], bodyType: 'sedan', serviceIds: t.services.slice(0, 1).map((x) => x.id) }),
+    ];
+    // ирэх онлайн захиалгууд баталгаажуулалт хүлээх төлөвтэй
+    made.forEach((k) => { if (k.status === 'booked' && k.date >= today() && SELF_SERVE.includes(k.source)) k.verified = false; });
+    return { bookings: made.length, requests: reqs.length };
+  }
+  /** Тохиргоо (салбар, бокс, үйлчилгээ, ажилтан, нөөц) хэвээр, бүх захиалга, хүсэлт, хөдөлгөөнийг цэвэрлэнэ. */
+  function clearActivity(t) {
+    const n = t.bookings.length + (t.requests || []).length;
+    t.bookings = []; t.requests = []; t.movements = [];
+    return n;
+  }
+  /** Өнөөдрөөс хойш захиалга байхгүй бол true (демо өгөгдөл хуучирсан эсэх) */
+  const needsDemo = (t) => !t.bookings.some((k) => k.date >= today() && k.status !== 'cancelled');
 
   function seed() {
     const a = seedMain();
@@ -956,6 +982,7 @@
     worksOn, qualifiedTechs, techBusy, freeTechs, techJobs, assignTech,
     itemLabel, itemGroups, groupOf, partOptions, baseAmount,
     consumption, reserved, stockRow, shortages, ensureStock, moveStock, transferStock,
+    addDemoActivity, clearActivity, needsDemo,
     createBooking, completeBooking, setStatus, verifyBooking, rescheduleBooking, cancelBooking, logHistory,
     nextOpenDay, earliestSlot, planServices, setServices, addServices, carryOver, sweep, OVERRUN,
   };

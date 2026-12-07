@@ -133,6 +133,7 @@
         const n = t.bookings.filter((k) => k.date === d && k.status !== 'cancelled').length;
         return { text: n ? n + ' захиалга' : 'захиалгагүй' };
       })}
+      ${S.needsDemo(t) ? App.demoPanel('nudge') : ''}
       <div class="kpis">
         <div class="kpi"><small>${dw.gen} ажил</small><b>${todays.length}</b><span class="muted small">${todays.filter((k) => k.status === 'completed').length} дууссан, ${todays.filter((k) => k.status === 'in_progress').length} хийгдэж байна</span></div>
         <div class="kpi"><small>${dw.gen} ${future ? 'төлөвлөсөн орлого' : 'орлого'}</small><b>${money(revenue)}</b><span class="muted small">${future ? 'захиалгын дүнгээр' : 'дууссан ажлаас'}</span></div>
@@ -192,6 +193,7 @@
       </section>`;
     on(el, '[data-open]', 'click', (e, b) => bookingModal(b.dataset.open));
     bindRequests(el, t, floorBranch);
+    App.bindDemo(el.querySelector('.demo-bar') || document.createElement('div'));
     UI.bindDayStrip(el, (d) => link(d));
   }
 
@@ -1477,12 +1479,11 @@
             <div class="actions span2"><button class="btn primary">Хадгалах</button></div>
           </form></section>
       </div>
-      <section class="card"><h3>Демо өгөгдөл</h3><p class="muted small">Бүх өгөгдөл энэ хөтчид (localStorage) хадгалагдана. Анхны жишээ байгууллага, салбар, ажилтан, захиалга, нөөцийг сэргээх бол дахин эхлүүлнэ үү.</p>
-        <button class="btn danger-ghost" id="reset">Демо өгөгдлийг дахин эхлүүлэх</button></section>`;
+      <section class="card"><h3>🧪 Демо / туршилтын өгөгдөл</h3>${App.demoPanel('card')}</section>`;
     const colorIn = $('#prF', el).elements.color;
     colorIn.addEventListener('input', () => { $('#colorHex', el).textContent = colorIn.value.toUpperCase(); });
     $('#prF', el).addEventListener('submit', (e) => { e.preventDefault(); const d = formData(e.target); t.name = d.name; t.prefix = d.prefix.toUpperCase(); t.color = d.color; t.preferredBrand = (d.preferredBrand || '').trim(); commit('Хадгалагдлаа'); });
-    $('#reset', el).addEventListener('click', () => { if (!confirm('Бүх демо өгөгдлийг дахин эхлүүлэх үү?')) return; S.reset(); Customer.reset(); location.hash = '#/admin'; App.render(); toast('Демо өгөгдөл сэргээгдлээ'); });
+    App.bindDemo(el);
   }
 
   window.Admin = { walkInModal, dashboard, schedule, bookings, staff, branches, branchDetail, services, inventory, equipment, settings, bookingModal, completeModal };

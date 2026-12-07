@@ -809,3 +809,10 @@ label.btn { cursor: pointer; }
 .color-field input[type=color]::-moz-color-swatch { border: 1px solid rgba(0,0,0,.12); border-radius: 6px; }
 .color-field code { font-size: 13px; color: var(--muted); letter-spacing: .03em; }
 .color-field:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent); }
+
+/* ---------- demo data controls ---------- */
+.demo-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 10px 16px; background: #fff8e6; border-bottom: 1px solid #f1d18a; font-size: 13.5px; }
+.demo-bar code { background: #fff; border: 1px solid #f1d18a; border-radius: 5px; padding: 0 5px; font-size: 12.5px; }
+.demo-bar.nudge { border: 1px solid #f1d18a; border-radius: 10px; margin-bottom: 14px; }
+.demo-btns { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.demo-list li { padding: 6px 0; font-size: 13.5px; }

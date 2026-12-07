@@ -10,6 +10,18 @@ node server.js
 
 Then open http://localhost:4173.
 
+## Demo data
+
+Each browser keeps its own data, so a deployed site starts with sample data the first time someone opens it. Sample bookings are dated around that first visit, so a few days later they are all in the past. To refresh them:
+- **Home page:** a yellow "🧪 Демо хувилбар" bar shows the demo logins and three buttons.
+- **Dashboard:** if nothing is booked from today on, a prompt offers to add demo data.
+- **Тохиргоо → Байгууллага → Демо / туршилтын өгөгдөл:** the same three buttons, with explanations.
+
+The buttons:
+- **🧪 Өнөөдрийн демо өгөгдөл нэмэх** adds sample bookings from 3 days ago through the coming days, including today's jobs and bookings waiting for verification, plus two QR requests. Your setup stays as it is.
+- **🧹 Захиалгуудыг цэвэрлэх** removes all bookings, requests and stock movements. Branches, services, staff and stock levels stay.
+- **↺ Бүгдийг анхны төлөвт** rebuilds the original sample data and keeps you signed in.
+
 ## How tenants work
 
 - `#/` is the platform home page (**АвтоЦаг**), split down the middle:

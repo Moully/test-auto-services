@@ -63,6 +63,50 @@
     </header>`;
   }
 
+  // ---------- туршилтын (демо) өгөгдлийн товчнууд ----------
+  /** kind: 'bar' (нүүр хуудасны дээд мөр), 'card' (тохиргоо), 'nudge' (самбар дээрх сануулга) */
+  function demoPanel(kind) {
+    const btns = `
+      <button type="button" class="btn sm primary" data-demo="add">🧪 Өнөөдрийн демо өгөгдөл нэмэх</button>
+      <button type="button" class="btn sm" data-demo="clear">🧹 Захиалгуудыг цэвэрлэх</button>
+      <button type="button" class="btn sm danger-ghost" data-demo="reset">↺ Бүгдийг анхны төлөвт</button>`;
+    if (kind === 'nudge') {
+      return `<div class="demo-bar nudge"><span>🧪 Өнөөдрөөс хойш захиалга алга байна. Туршихын тулд жишээ захиалга, QR хүсэлт нэмэх үү?</span>
+        <button type="button" class="btn sm primary" data-demo="add">Демо өгөгдөл нэмэх</button></div>`;
+    }
+    if (kind === 'bar') {
+      return `<div class="demo-bar"><span><b>🧪 Демо хувилбар.</b> Өгөгдөл зөвхөн таны хөтчид хадгалагдана. Нэвтрэх: эзэмшигч <code>liquimoly / demo123</code>, механик <code>9911-2001 / 1234</code>.</span>
+        <span class="demo-btns">${btns}</span></div>`;
+    }
+    return `<p class="muted small">Бүх өгөгдөл энэ хөтчид (localStorage) хадгалагдана. Сайтыг өөр төхөөрөмж, хөтчөөр нээвэл тус бүр өөрийн демо өгөгдөлтэй байна.</p>
+      <ul class="plain demo-list">
+        <li><b>🧪 Өнөөдрийн демо өгөгдөл нэмэх</b> — одоогийн тохиргоо хэвээр, өнгөрсөн 3 өдрөөс ирэх өдрүүд хүртэл жишээ захиалга (зарим нь баталгаажуулалт хүлээж буй), QR хүсэлт нэмнэ.</li>
+        <li><b>🧹 Захиалгуудыг цэвэрлэх</b> — салбар, бокс, үйлчилгээ, ажилтан, нөөц хэвээр; бүх захиалга, хүсэлт, барааны хөдөлгөөнийг устгана.</li>
+        <li><b>↺ Бүгдийг анхны төлөвт</b> — бүх өгөгдлийг устгаж, анхны жишээ өгөгдлийг шинээр үүсгэнэ.</li>
+      </ul>
+      <div class="row demo-btns">${btns}</div>`;
+  }
+  function bindDemo(root) {
+    root.querySelectorAll('[data-demo]').forEach((b) => b.addEventListener('click', () => {
+      const act = b.dataset.demo;
+      if (act === 'add') {
+        let nb = 0, nr = 0;
+        S.db.tenants.forEach((t) => { const r = S.addDemoActivity(t); nb += r.bookings; nr += r.requests; });
+        S.save(); App.render(); toast(`Демо өгөгдөл нэмэгдлээ: ${nb} захиалга, ${nr} QR хүсэлт`);
+      } else if (act === 'clear') {
+        if (!confirm('Бүх захиалга, QR хүсэлт, барааны хөдөлгөөнийг устгах уу? (Салбар, үйлчилгээ, ажилтан, нөөц хэвээр үлдэнэ)')) return;
+        S.db.tenants.forEach((t) => S.clearActivity(t));
+        S.save(); App.render(); toast('Захиалгууд цэвэрлэгдлээ');
+      } else if (act === 'reset') {
+        if (!confirm('Бүх өгөгдлийг устгаж анхны демо өгөгдлийг сэргээх үү?')) return;
+        const sess = localStorage.getItem('autoservice-demo-session');
+        S.reset(); Customer.reset();
+        if (sess) localStorage.setItem('autoservice-demo-session', sess); // нэвтэрсэн хэвээр үлдээнэ (бүртгэл ижил)
+        App.render(); toast('Демо өгөгдөл анхны төлөвт сэргээгдлээ');
+      }
+    }));
+  }
+
   // ---------- платформын нүүр: зүүн — үйлчлүүлэгч (QR), баруун — засварын газар (нэвтрэх) ----------
   const SCENES = [
     { lift: 'post2', state: 'working', vehicle: 'suv', equipment: ['lift', 'diag'], seed: '2346 УБА' },
@@ -72,8 +116,10 @@
   const quickUrl = (t) => `${location.origin}${location.pathname}#/s/${t.id}/q`;
 
   function platformHome(el, sess) {
+    setTimeout(() => bindDemo(el), 0);
     const tenants = S.db.tenants;
     el.innerHTML = `
+      ${demoPanel('bar')}
       <div class="split">
         <section class="split-left">
           <div class="split-inner">
@@ -272,7 +318,7 @@
     }
   }
 
-  window.App = { render, pub };
+  window.App = { render, pub, demoPanel, bindDemo };
   window.addEventListener('store-full', () => toast('Хөтчийн санах ой дүүрсэн тул хадгалж чадсангүй. Зарим барааны зургийг хасна уу.', 'error'));
   S.load();
   window.addEventListener('hashchange', () => { UI.closeModal(); render(); window.scrollTo(0, 0); });
