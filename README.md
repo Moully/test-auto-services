@@ -77,6 +77,28 @@ The **📖 Заавар** page shows a step-by-step roadmap for each role: custo
   - Every sample item comes with a drawn illustration (`assets/products/*.svg`). Other brands are shown with their name only, not their logos. Replace any of them with a real photo from the item form.
   - Each item can have an optional **photo** (choose a file or drag it onto the item form). It is shrunk to 320 px and saved with the item, then shown as a thumbnail in the inventory list and on the product choices when finishing a job. If the browser's storage fills up, saving fails with a message asking you to remove some photos.
   - **Finishing a job:** for each part line whose sub-category has more than one product, the mechanic must pick the product they actually used. Every option shows its stock and the amount to use, converted from the service's need (e.g. 4.5 л → Mobil 1 · 4л × 2, or 450мл × 10), plus any leftover. The best choice is marked **⭐ Санал болгох**: enough stock first, then least leftover, then the service's default, then cheapest. The finish button stays disabled until every such line is chosen. A line can also be marked "Ашиглаагүй" (not used).
+- **Reports** (`Тайлан`, `#/admin/reports`): a Power BI-style page. Filter by year, by branch, and whether to include the sample history.
+  - **Headline figures** for the year to date, each compared with the same months last year: revenue, total costs, net profit and margin, jobs and average ticket, parts and supplies bought, equipment maintenance.
+  - **Full-year forecast** for this year: finished months as actually recorded, plus each remaining month taken as last year's same month × this year's growth so far.
+  - **3-year and 5-year averages** of revenue, costs and profit over full years, plus average yearly growth (CAGR).
+  - **Charts:** monthly revenue this year (forecast months outlined) against last year; revenue, costs and profit by month; yearly revenue over 6 years with the 3- and 5-year average lines; cost breakdown; revenue by service category; a per-branch table; a yearly summary table. Every chart has a legend and hover values, and the tables show every number.
+  - **Data sources:** revenue comes from finished bookings, and parts purchases from stock receipts in Агуулах. Salaries, rent, utilities, maintenance and other costs are entered with **＋ Зардал бүртгэх**.
+  - **Click any month** in the monthly charts to open it **day by day**:
+    - revenue and cost bars for each day, with last year's same days as a line;
+    - holidays shaded and marked: 🏮 Цагаан сар, 🎌 public holidays, 🌙 Битүүн, 📌 your own;
+    - the month's totals against the same month last year;
+    - a plain-language note when a holiday moved, e.g. "Цагаан сар was in March this year and in February last year".
+
+    You can step to the previous or next month and add your own holidays there.
+  - **Holidays** built in:
+    - fixed dates: Шинэ жил, Mar 8, Jun 1, Наадам (Jul 11–15), Nov 26 and Dec 29;
+    - Цагаан сар for 2021–2026 (3 days each, plus Битүүн).
+
+    Other years' Цагаан сар (it moves every year), Чингис хааны өдөр and company days are added with "Баяр нэмэх". A "Баяр, амралтын өдрүүд" row lists the year's holidays; click one to open its month.
+  - The sample history is built day by day and reflects holidays: almost no revenue on holidays, a busy week before Цагаан сар, quieter Sundays. So when Цагаан сар moves between February and March, the monthly totals move with it. Costs land on their actual days: rent on the 1st, salaries on the 10th and 25th, utilities on the 15th, parts deliveries on Mondays.
+  - **Recurring costs** (`Тогтмол зардал`): enter a monthly cost once, such as rent, salaries, electricity or internet, and it is added to every month automatically from its start date (with an optional end date). Tick "only in a season" for heating: the preset is **October 1 – May 15**, so October to April are charged in full, May counts 15 of 31 days, and June to September is 0. The form previews the next 12 months. In months covered by the sample history, recurring costs are not added a second time.
+  - **Sample history:** the previous 5 years are generated example figures. They are clearly marked and can be switched off to see real data only.
+  - **⬇ Excel** downloads the yearly and monthly figures.
 - **Sidebar:** split into daily work (Хяналтын самбар, Хуваарь, Захиалгууд) and a **Тохиргоо** submenu listed in setup order: Тоног төхөөрөмж → Салбар, бокс → Үйлчилгээ → Ажилтан → Агуулах → Байгууллага.
 - **Equipment** (`Тоног төхөөрөмж`): register the equipment types the business has (lifts, alignment rig, tire changer, A/C station…), with an optional note. Each row shows which bays have it and which services need it. Equipment that is still in use can't be deleted. A warning appears if a service needs equipment that no bay has.
 - **Settings** (`Байгууллага`): business profile and demo reset.
@@ -104,5 +126,6 @@ Wide grids such as the schedule timeline and the capability matrices scroll side
 - `js/verify.js`: shared verify / change time / cancel actions
 - `js/xlsx.js`: Excel .xlsx writer/reader (no dependencies)
 - `js/guide.js`: role-based user guide and booking workflow
+- `js/reports.js`: reports page, charts, sample history, cost entries
 - `js/select.js`: styled dropdowns
 - `css/styles.css`

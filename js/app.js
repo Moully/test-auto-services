@@ -12,7 +12,7 @@
 
   // Хажуугийн цэс: өдөр тутмын ажил + тохиргооны дэд цэс (тохируулах дарааллаар)
   const NAV = [
-    { items: [['', 'Хяналтын самбар', '▦'], ['schedule', 'Хуваарь', '◷'], ['bookings', 'Захиалгууд', '☰']] },
+    { items: [['', 'Хяналтын самбар', '▦'], ['schedule', 'Хуваарь', '◷'], ['bookings', 'Захиалгууд', '☰'], ['reports', 'Тайлан', '📊']] },
     { title: 'Тохиргоо', items: [
       ['equipment', 'Тоног төхөөрөмж', '🛠'], ['branches', 'Салбар, бокс', '⌂'], ['services', 'Үйлчилгээ', '✦'],
       ['staff', 'Ажилтан', '☺'], ['inventory', 'Агуулах', '▤'], ['settings', 'Байгууллага', '⚙'],
@@ -289,6 +289,7 @@
       if (page === '') Admin.dashboard(el, params);
       else if (page === 'schedule') Admin.schedule(el, params);
       else if (page === 'bookings') Admin.bookings(el, params);
+      else if (page === 'reports') Reports.render(el, params);
       else if (page === 'staff') Admin.staff(el, params);
       else if (page === 'branches' && parts[2]) Admin.branchDetail(el, parts[2], params);
       else if (page === 'branches') Admin.branches(el, params);

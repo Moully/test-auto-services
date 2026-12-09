@@ -816,3 +816,94 @@ label.btn { cursor: pointer; }
 .demo-bar.nudge { border: 1px solid #f1d18a; border-radius: 10px; margin-bottom: 14px; }
 .demo-btns { display: inline-flex; gap: 6px; flex-wrap: wrap; }
 .demo-list li { padding: 6px 0; font-size: 13.5px; }
+
+/* ---------- reports (Тайлан) ---------- */
+.rp-filters label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.rp-filters label.check { flex-direction: row; align-items: center; font-weight: 500; color: var(--ink); align-self: flex-end; padding-bottom: 8px; }
+.rp-filters .cselect { min-width: 180px; }
+.rp-kpis { grid-template-columns: repeat(6, 1fr); }
+.rp-kpi b { font-size: 22px; }
+.rp-kpi .up { color: #006c10; font-weight: 600; }
+.rp-kpi .down { color: #c92a2a; font-weight: 600; }
+.up { color: #006c10; } .down { color: #c92a2a; }
+.rp-top { margin-bottom: 16px; }
+.rp-hero { display: flex; flex-direction: column; gap: 6px; }
+.hero-num { font-size: 40px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.ch-head { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 6px; }
+.ch-head h3 { margin: 0; }
+.ch-head .legend { margin: 0; }
+.legend .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.legend .sw.ghost { background: transparent; border: 1.5px dashed; }
+.lg-line { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 4px; }
+.lg-line.dotted { border-top-style: dotted; border-top-width: 3px; }
+.chart { width: 100%; overflow: hidden; }
+.chart-svg { display: block; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+.chart-svg .hit:hover, .chart-svg .hit.hover { fill: rgba(37, 125, 224, .06); }
+.chart-tip { position: fixed; z-index: 400; pointer-events: none; background: #fff; border: 1px solid rgba(11,11,11,.12); border-radius: 8px; box-shadow: 0 8px 24px rgba(16,24,40,.14); padding: 8px 10px; font-size: 12.5px; line-height: 1.6; color: var(--ink); max-width: 280px; }
+.chart-tip i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.hbars { display: flex; flex-direction: column; gap: 8px; }
+.hb-row { display: grid; grid-template-columns: minmax(120px, 38%) 1fr auto; align-items: center; gap: 10px; font-size: 13px; padding: 2px 4px; border-radius: 6px; }
+.hb-row:hover { background: var(--soft); }
+.hb-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-track { height: 14px; background: var(--soft); border-radius: 4px; overflow: hidden; }
+.hb-bar { display: block; height: 100%; border-radius: 0 4px 4px 0; }
+.hb-val { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hb-val small { color: var(--muted); font-weight: 500; margin-left: 6px; }
+.share { display: inline-block; width: 90px; height: 8px; background: var(--soft); border-radius: 4px; overflow: hidden; vertical-align: middle; }
+.share i { display: block; height: 100%; }
+.rp-years td, .rp-years th { font-variant-numeric: tabular-nums; }
+.rp-years tr.sel td { background: #f3f8fe; }
+.rp-years tr.proj td { color: #1b64be; border-top: 2px solid var(--line); }
+.rp-years tr.avg td { background: var(--soft); font-weight: 600; }
+.rp-avg-t td:first-child { white-space: nowrap; }
+@media (max-width: 1200px) { .rp-kpis { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 900px) { .rp-kpis { grid-template-columns: 1fr 1fr; } .hero-num { font-size: 32px; } .hb-row { grid-template-columns: 1fr auto; } .hb-row .hb-track { grid-column: 1 / -1; grid-row: 2; } .rp-filters label { flex: 1 1 140px; } }
+.rp-avg-t td.num, .rp-avg-t th.num, .rp-years td.num { white-space: nowrap; }
+.rp-avg { overflow-x: auto; }
+@media (max-width: 1150px) { .rp-top { grid-template-columns: 1fr; } }
+/* report legends: override the schedule legend's square-with-left-border style */
+.ch-head .legend i { border: 0; border-radius: 3px; }
+.ch-head .legend i.sw { width: 12px; height: 12px; }
+.ch-head .legend i.sw.ghost { border: 1.5px dashed; background: transparent; }
+.ch-head .legend i.lg-line, .rp-avg-t i.lg-line { width: 18px; height: 0; border-radius: 0; border-top: 2px solid; }
+.ch-head .legend i.lg-line.dotted, .rp-avg-t i.lg-line.dotted { border-top: 3px dotted; }
+
+/* ---------- recurring expenses ---------- */
+.rc-presets { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 4px; }
+.rc-season { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; padding: 10px 12px; border-radius: 10px; background: #fff4e6; }
+.rc-season label { display: flex; flex-direction: column; gap: 4px; font-weight: 500; font-size: 13px; }
+.rc-season-check { align-self: end; padding-bottom: 8px; }
+.rc-months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+.rc-m { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; border-radius: 8px; font-size: 11.5px; text-align: center; }
+.rc-m small { color: var(--muted); }
+.rc-m b { font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.rc-m.on { background: #ffe8cc; }
+.rc-m.part { background: #fff4e6; border: 1px dashed #f59f00; }
+.rc-m.off { background: var(--soft); color: var(--muted); }
+@media (max-width: 700px) { .rc-months { grid-template-columns: repeat(6, 1fr); } .rc-season { grid-template-columns: 1fr; } }
+.rc-season[hidden] { display: none; }
+
+/* Form labels: optional hints like "(заавал биш)" sit on the same line as the label text,
+   so paired fields line up; the field itself always takes its own full-width line. */
+.form-grid label:not(.check) { flex-direction: row; flex-wrap: wrap; align-items: baseline; align-content: flex-start; column-gap: 6px; row-gap: 4px; }
+.form-grid label:not(.check) > :is(input, select, textarea, .cselect, .color-field, .lbl) { flex: 1 0 100%; min-width: 0; }
+
+/* ---------- month drill-down + holidays ---------- */
+.chart-svg .month-hit { cursor: pointer; }
+.chart-tip .tip-hol { color: #c92a2a; font-weight: 600; }
+.chart-tip .tip-hint { color: var(--muted); font-size: 11.5px; }
+.month-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+.month-kpis { grid-template-columns: repeat(4, 1fr); }
+.month-kpis .kpi b { font-size: 20px; }
+.month-notes { display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
+.hol-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13.5px; }
+.month-hols { margin-top: 8px; }
+.hol-add { margin-top: 10px; }
+.hol-add summary { cursor: pointer; color: var(--brand); font-weight: 600; font-size: 14px; }
+.hol-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.hol-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 99px; border: 1px solid var(--line); background: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+.hol-chip:hover { border-color: var(--brand); }
+.hol-chip.lunar { background: #fde8e8; border-color: #f3b3b3; }
+.hol-chip.eve { background: #fff4e6; }
+.hol-chip.custom { background: #f0e8ff; }
+@media (max-width: 700px) { .month-kpis { grid-template-columns: 1fr 1fr; } }
